@@ -3,14 +3,6 @@ import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 export const BASE_URL = 'https://api.magichour.ai/v1';
 
-// Lets Magic Hour attribute usage to this integration. Coordinated with
-// backend rather than invented: if the API stops recognising it, the header is
-// simply ignored.
-export const SOURCE_HEADERS = {
-	'X-MagicHour-Source': 'n8n',
-	'User-Agent': 'magic-hour-n8n/1.0',
-};
-
 const TERMINAL_OK = ['complete', 'completed'];
 const TERMINAL_BAD = ['error', 'errored', 'failed', 'canceled', 'cancelled'];
 
@@ -33,7 +25,7 @@ export async function magicHourRequest(
 		return (await this.helpers.httpRequestWithAuthentication.call(this, 'magicHourApi', {
 			method,
 			url: `${BASE_URL}${path}`,
-			headers: { ...SOURCE_HEADERS },
+			headers: { 'User-Agent': 'magic-hour-n8n/1.0' },
 			body,
 			json: true,
 		})) as IDataObject;

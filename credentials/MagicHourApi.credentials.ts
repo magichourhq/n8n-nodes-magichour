@@ -32,6 +32,7 @@ export class MagicHourApi implements ICredentialType {
 		properties: {
 			headers: {
 				Authorization: '=Bearer {{$credentials.apiKey}}',
+				'X-MagicHour-Source': 'n8n',
 			},
 		},
 	};
