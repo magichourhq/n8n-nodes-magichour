@@ -1,6 +1,15 @@
-# Launch clearances + completion status
+# n8n installation status
 
-## Clearances (done)
+For a new self-hosted installation, go to **Settings → Community Nodes → Install** and enter
+[`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour).
+Use the [self-hosted setup guide](README.md#installation) to connect Magic Hour and run a workflow.
+n8n Cloud approval for the official package is still pending.
+
+## September 2026 archive
+
+These notes describe the unscoped package and its Creator Portal submission at the time.
+
+### Clearances (done)
 
 | # | Item | Status |
 |---|---|---|
@@ -9,7 +18,7 @@
 | 3 | Docs/support links (Apify parity) | ✅ |
 | 4 | `X-MagicHour-Source: n8n` OK with eng | ✅ |
 
-## npm
+### npm
 
 | Item | Status |
 |---|---|
@@ -20,7 +29,7 @@
 | Trusted Publisher (OIDC) | ⚠️ Form ready; escalate requires **security-key WebAuthn** (cannot automate). Token+provenance publish already works. |
 | Account 2FA | ✅ Security key + recovery codes in `~/.config/n8n-mh/` |
 
-## Creator Portal
+### Creator Portal
 
 | Item | Status |
 |---|---|
@@ -30,7 +39,7 @@
 | Manual Review | ⏳ **Awaiting demo video** (upload Loom/link on portal) |
 | Portal URL | https://creators.n8n.io/nodes/n8n-nodes-magichour/integration |
 
-## Local n8n E2E (2026-09-20)
+### Local n8n E2E (2026-09-20)
 
 | Check | Result |
 |---|---|
@@ -41,7 +50,7 @@
 | Timeout path (3s) | ✅ exec 7 error with clear timeout message |
 | Project Get Status | ✅ exec 5 success |
 
-## Still waiting (external / human)
+### Still waiting (external / human)
 
 1. **Demo video** for Creator Portal manual review (5 min, no cuts: install from npm → credential test → common ops → one AI tool action). Upload at the portal page above.  
 2. Optional: Trusted Publisher WebAuthn (Touch ID) — provenance already ships via `NPM_TOKEN`  
