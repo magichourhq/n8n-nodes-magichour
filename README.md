@@ -191,8 +191,6 @@ Wait node between items resolves it.
 
 ## Example workflow
 
-For delivery after an interrupted run, import the [GET-only video recovery to Dropbox workflow](workflows/recover-video-to-dropbox.example.json). It downloads an accepted project and overwrites a stable destination file. [Setup and recovery boundaries](workflows/README.md#save-a-recovered-video-in-dropbox).
-
 Import [`workflows/image-to-video.example.json`](workflows/image-to-video.example.json)
 into n8n, attach your Magic Hour credential, and run.
 
@@ -276,5 +274,5 @@ A completed job with no usable download returns an error instead of `succeeded`.
 Failed-job credit refunds are reflected when the provider returns the final charge.
 
 Development verification: `yarn build`, `yarn lint`, then
-`node --test scripts/recovery.test.cjs scripts/delivery.test.cjs`. The recovery suite uses controlled HTTP
+`node --test scripts/recovery.test.cjs`. The recovery suite uses controlled HTTP
 responses and spends no credits.

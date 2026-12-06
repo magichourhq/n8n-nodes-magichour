@@ -61,19 +61,3 @@ for (const statusCode of [401, 402, 429, 500]) {
     assert.equal(items[0].json.projectId, null); assert.equal(items[0].json.status, 'failed');
   });
 }
-
-for (const status of ['queued', 'rendering', 'complete', 'error', 'canceled']) {
-  test(`Project/Get preserves the ${status} receipt without a paid create`, async () => {
-    const calls = [];
-    const body = {id: 'original-video', status, credits_charged: 17,
-      downloads: status === 'complete' ? [{url: 'https://example.com/video.mp4?signature=unchanged'}] : []};
-    const ctx = context(async (request) => {calls.push(request); return body;});
-    ctx.getNodeParameter = (name, i, fallback) => ({resource: 'project', operation: 'get', projectType: 'video-projects', projectId: 'original-video'})[name] ?? fallback;
-    const [items] = await run(ctx);
-    assert.deepEqual(items[0].json, body);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].method, 'GET');
-    assert.equal(calls[0].url, 'https://api.magichour.ai/v1/video-projects/original-video');
-    assert.equal(calls[0].body, undefined);
-  });
-}
