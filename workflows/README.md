@@ -29,3 +29,18 @@ Import [A-product-video-automation.json](../templates/A-product-video-automation
 ## Recover without another generation
 
 Keep the original execution and its `projectId`. If waiting times out, the error includes that ID; the job may still be running. Use a Magic Hour node with **Resource → Project**, **Operation → Get Status**, **Project Type → Video** and that same ID. A completed project returns `status: complete` and `downloads[].url`; download the first URL with an HTTP Request node set to **Response Format → File**. Project status uses the raw API shape, unlike the generation node's `status: succeeded` and `outputUrl`. Preserve the full signed URL. Do not rerun a billable create to retrieve an existing result.
+
+### Save a recovered video in Dropbox
+
+Import [recover-video-to-dropbox.example.json](recover-video-to-dropbox.example.json) to retrieve an accepted video and save its bytes in Dropbox. This companion works with an ID returned by any Magic Hour video creation workflow. It contains no generation action.
+
+1. Select your **Magic Hour API** credential on **Get video** and enter the accepted project ID. Select your Dropbox OAuth2 credential on **Save video in Dropbox**.
+2. Create the `/Magic Hour` folder in that Dropbox account. Every project is saved as `/Magic Hour/<project-id>.mp4`. The Dropbox node overwrites that exact path when recovery runs again. Keep the same account and folder for a retry, and reserve this folder for these project files.
+3. Run recovery. It saves only `status: complete` responses containing an HTTPS download URL. Queued, rendering, failed, canceled and missing-download responses stop before downloading or uploading. Pending projects can be retrieved again later; inspect terminal failures rather than repeating a create action.
+4. Keep **Delivery receipt** with the original source row. It returns the Magic Hour project ID, Dropbox file ID, destination path, revision and content hash. Open the destination file and review the full video before recording it as accepted output. Successful storage does not establish creative quality.
+
+The HTTP node downloads the exact signed URL as binary `data`, with no Magic Hour credential on the download request. Dropbox receives those bytes rather than an expiring URL. If download or upload fails, rerun this recovery workflow with the same project ID. A fresh project lookup refreshes the download URL; uploading again overwrites the same destination path. Stopping this workflow does not cancel a remote generation.
+
+The original creation must retain its returned `projectId` before any wait or delivery step. This workflow cannot recover an unknown POST result that never returned an ID. Do not assume an `Idempotency-Key` prevents duplicate paid requests, and do not resubmit an ambiguous create automatically. Follow the current [development and testing guidance](https://docs.magichour.ai/integration/development-and-testing) and reconcile the original submission first.
+
+This template needs a user's own connections. Import checks and controlled-response tests do not establish live Dropbox authorization, a successful native file upload, n8n Cloud approval, or marketplace template acceptance.

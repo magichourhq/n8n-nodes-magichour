@@ -1,0 +1,252 @@
+{
+  "name": "Magic Hour: recover a video into Dropbox",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Run recovery",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "get",
+      "name": "Get video",
+      "type": "@magichourhq/n8n-nodes-magichour.magicHour",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "resource": "project",
+        "operation": "get",
+        "projectType": "video-projects",
+        "projectId": "REPLACE_WITH_ACCEPTED_PROJECT_ID"
+      }
+    },
+    {
+      "id": "complete",
+      "name": "Has downloadable video",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "complete",
+              "leftValue": "={{ $json.status === 'complete' && !!$json.downloads?.[0]?.url?.startsWith('https://') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "download",
+      "name": "Download video bytes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "url": "={{ $json.downloads[0].url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "upload",
+      "name": "Save video in Dropbox",
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "upload",
+        "path": "={{ '/Magic Hour/' + $('Get video').first().json.id + '.mp4' }}",
+        "binaryData": true,
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "receipt",
+      "name": "Delivery receipt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "projectId",
+              "name": "projectId",
+              "value": "={{ $('Get video').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "destinationFileId",
+              "name": "destinationFileId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "destinationPath",
+              "name": "destinationPath",
+              "value": "={{ $json.path_display }}",
+              "type": "string"
+            },
+            {
+              "id": "destinationRevision",
+              "name": "destinationRevision",
+              "value": "={{ $json.rev }}",
+              "type": "string"
+            },
+            {
+              "id": "destinationContentHash",
+              "name": "destinationContentHash",
+              "value": "={{ $json.content_hash }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "stop",
+      "name": "Stop without delivering",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        720,
+        440
+      ],
+      "parameters": {
+        "errorMessage": "={{ \"Project \" + $json.id + \" has status \" + $json.status + \". No file was saved. If pending, run recovery later. If complete without a URL, retrieve this project again. For error or canceled jobs, inspect the original execution. Do not repeat a paid create to recover delivery.\" }}"
+      }
+    },
+    {
+      "id": "setup",
+      "name": "Setup and charge boundary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -20
+      ],
+      "parameters": {
+        "content": "## Recover an accepted video into Dropbox\n1. Install the official scoped Magic Hour community node on self-hosted n8n.\n2. Select Magic Hour and Dropbox credentials. Create /Magic Hour in Dropbox.\n3. Set the accepted Project ID on Get video.\n4. Run. Only a complete project with an HTTPS download is saved.\nRepeating recovery overwrites the same project file. No generation action exists.\nThis workflow does not resolve a create request that returned no project ID.",
+        "height": 240,
+        "width": 660
+      }
+    }
+  ],
+  "connections": {
+    "Run recovery": {
+      "main": [
+        [
+          {
+            "node": "Get video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get video": {
+      "main": [
+        [
+          {
+            "node": "Has downloadable video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download video bytes": {
+      "main": [
+        [
+          {
+            "node": "Save video in Dropbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save video in Dropbox": {
+      "main": [
+        [
+          {
+            "node": "Delivery receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has downloadable video": {
+      "main": [
+        [
+          {
+            "node": "Download video bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop without delivering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
