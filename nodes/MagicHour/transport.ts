@@ -52,7 +52,7 @@ function describeError(error: unknown): string {
 		return 'Magic Hour rejected the API key. Check the credential, or create a new key at https://magichour.ai/developer?tab=api-keys.';
 	}
 	if (code === 402) {
-		return 'Not enough Magic Hour credits for this generation. Top up at https://magichour.ai/pricing.';
+		return 'Not enough Magic Hour credits for this generation. View credit packs for the account connected to this API key at https://magichour.ai/pricing?section=credit-pack';
 	}
 	if (code === 429) {
 		return 'Magic Hour rate limit reached. Reduce the batch size or add a Wait node between items.';
@@ -150,7 +150,7 @@ export async function waitForCompletion(
 		if (Date.now() > deadline) {
 			throw new NodeOperationError(
 				this.getNode(),
-				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job is still running — project ID ${projectId} — so raise the timeout or set "Wait for Completion" to false and poll separately.`,
+				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running. Check project ${projectId} using Project → Get Status before starting another generation.`,
 				{ itemIndex },
 			);
 		}
