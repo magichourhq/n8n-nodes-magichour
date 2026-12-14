@@ -165,7 +165,7 @@ One shape across every operation (aligned with the Apify Actor dataset):
 }
 ```
 
-Set **External ID** to round-trip your own catalog key through a batch.
+Set **Additional Fields → External ID** to round-trip your own catalog key through a batch.
 
 Magic Hour download URLs expire, so add a node that saves the file if you need
 to keep it.

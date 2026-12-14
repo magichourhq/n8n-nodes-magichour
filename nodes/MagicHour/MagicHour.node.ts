@@ -129,6 +129,7 @@ export class MagicHour implements INodeType {
 				name: 'uploadKind',
 				type: 'options',
 				default: 'image',
+				required: true,
 				description: 'What kind of file this is (sets Magic Hour upload type)',
 				options: [
 					{ name: 'Image', value: 'image' },
@@ -151,6 +152,7 @@ export class MagicHour implements INodeType {
 				name: 'projectType',
 				type: 'options',
 				default: 'video-projects',
+				required: true,
 				description: 'Which kind of project to look up',
 				options: [
 					{ name: 'Video', value: 'video-projects' },
@@ -165,19 +167,36 @@ export class MagicHour implements INodeType {
 			...operationProperties('audio', AUDIO_OPERATIONS),
 
 			{
-				displayName: 'External ID',
-				name: 'externalId',
-				type: 'string',
-				default: '',
-				description:
-					'Your own ID for this item. Round-trips on the output so batch results can join back to your catalog — same role as Apify externalId.',
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
 				displayOptions: { show: { resource: ['video', 'image', 'audio'] } },
+				options: [
+					{
+						displayName: 'External ID',
+						name: 'externalId',
+						type: 'string',
+						default: '',
+						description:
+							'Your own ID for this item. Round-trips on the output so batch results can join back to your catalog — same role as Apify externalId.',
+					},
+				],
+			},
+			// Holds External ID values saved before it moved into Additional Fields.
+			{
+				displayName: 'External ID (Legacy)',
+				name: 'externalId',
+				type: 'hidden',
+				default: '',
 			},
 			{
 				displayName: 'Wait for Completion',
 				name: 'waitForCompletion',
 				type: 'boolean',
 				default: true,
+				required: true,
 				description:
 					'Whether to wait for the generation to finish and return the media URL. Turn off to get the project ID immediately and poll separately.',
 				displayOptions: { show: { resource: ['video', 'image', 'audio'] } },
@@ -187,6 +206,7 @@ export class MagicHour implements INodeType {
 				name: 'timeoutSeconds',
 				type: 'number',
 				default: 900,
+				required: true,
 				description:
 					'How long to wait before giving up. Long video can take several minutes; the job keeps running on Magic Hour either way.',
 				typeOptions: { minValue: 30, maxValue: 3600 },
@@ -239,7 +259,7 @@ export class MagicHour implements INodeType {
 					);
 				}
 
-				const externalId = (this.getNodeParameter('externalId', i, '') as string) || null;
+				const externalId = getExternalId.call(this, i);
 				const payload = await buildPayload.call(this, op, i);
 				const created = await magicHourRequest.call(this, 'POST', op.path, payload);
 				const projectId = String(created.id ?? '');
@@ -320,7 +340,7 @@ export class MagicHour implements INodeType {
 				if (this.continueOnFail()) {
 					const externalId = (() => {
 						try {
-							return (this.getNodeParameter('externalId', i, '') as string) || null;
+							return getExternalId.call(this, i);
 						} catch {
 							return null;
 						}
@@ -352,6 +372,14 @@ export class MagicHour implements INodeType {
 
 		return [results];
 	}
+}
+
+/** Reads External ID from Additional Fields, falling back to the legacy top-level value. */
+function getExternalId(this: IExecuteFunctions, itemIndex: number): string | null {
+	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
+	const externalId = (additionalFields.externalId as string | undefined)
+		|| (this.getNodeParameter('externalId', itemIndex, '') as string);
+	return externalId || null;
 }
 
 /** Same field list spirit as Apify gateway/output.py — one shape across ops. */

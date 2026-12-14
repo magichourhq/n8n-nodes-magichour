@@ -45,7 +45,7 @@
         "imageBinaryProperty": "data",
         "prompt": "={{ $json.prompt || 'Subtle product motion, clean studio lighting, slow camera push-in' }}",
         "durationSeconds": 5,
-        "externalId": "={{ $json.product_id }}",
+        "additionalFields": { "externalId": "={{ $json.product_id }}" },
         "waitForCompletion": true,
         "timeoutSeconds": 900,
         "options": { "resolution": "720p" }

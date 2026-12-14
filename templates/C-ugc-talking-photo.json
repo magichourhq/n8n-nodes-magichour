@@ -60,7 +60,7 @@
         "audioSource": "binary",
         "audioBinaryProperty": "audio",
         "durationSeconds": 10,
-        "externalId": "ugc-talking-photo",
+        "additionalFields": { "externalId": "ugc-talking-photo" },
         "waitForCompletion": true,
         "timeoutSeconds": 1200
       },

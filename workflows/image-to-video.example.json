@@ -28,7 +28,7 @@
         "imageBinaryProperty": "data",
         "prompt": "Slow, smooth dolly in. Keep the bottle fixed and unchanged. Preserve the AURORA label, glass geometry, cap and colors. Soft rim light moves across the glass. No cuts, new objects or text changes.",
         "durationSeconds": 5,
-        "externalId": "aurora-product-video",
+        "additionalFields": { "externalId": "aurora-product-video" },
         "waitForCompletion": true,
         "timeoutSeconds": 900,
         "options": {
