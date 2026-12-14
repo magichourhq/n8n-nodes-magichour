@@ -32,7 +32,7 @@
         "operation": "textToVideo",
         "prompt": "={{ $json.prompt }}",
         "durationSeconds": 5,
-        "externalId": "={{ $json.row_id }}",
+        "additionalFields": { "externalId": "={{ $json.row_id }}" },
         "waitForCompletion": true,
         "timeoutSeconds": 900,
         "options": {

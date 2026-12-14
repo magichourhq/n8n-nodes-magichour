@@ -6,7 +6,7 @@ function context(handler, { keepGoing = true, count = 1 } = {}) {
   return {
     getInputData: () => Array.from({length: count}, () => ({json: {}})),
     getNode: () => ({id: 'test', name: 'Magic Hour', type: 'magicHour', typeVersion: 1, position: [0, 0], parameters: {}}),
-    getNodeParameter: (name, i, fallback) => ({resource: 'image', operation: 'generateImage', prompt: 'test mug', options: {model: 'flux-2-klein', resolution: '640px'}, waitForCompletion: true, timeoutSeconds: -1, externalId: `row-${i}`})[name] ?? fallback,
+    getNodeParameter: (name, i, fallback) => ({resource: 'image', operation: 'generateImage', prompt: 'test mug', options: {model: 'flux-2-klein', resolution: '640px'}, waitForCompletion: true, timeoutSeconds: -1, additionalFields: {externalId: `row-${i}`}})[name] ?? fallback,
     continueOnFail: () => keepGoing,
     helpers: {httpRequestWithAuthentication: async (_, request) => handler(request)},
   };
