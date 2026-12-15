@@ -36,7 +36,6 @@
         "waitForCompletion": true,
         "timeoutSeconds": 900,
         "options": {
-          "resolution": "720p",
           "aspectRatio": "={{ $json.aspect_ratio || '9:16' }}"
         }
       },

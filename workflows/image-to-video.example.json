@@ -30,10 +30,7 @@
         "durationSeconds": 5,
         "additionalFields": { "externalId": "aurora-product-video" },
         "waitForCompletion": true,
-        "timeoutSeconds": 900,
-        "options": {
-          "resolution": "720p"
-        }
+        "timeoutSeconds": 900
       },
       "id": "magic-hour",
       "name": "Magic Hour",
