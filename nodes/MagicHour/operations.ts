@@ -184,7 +184,7 @@ export const VIDEO_OPERATIONS: Operation[] = [
 		],
 		prompt: { required: false, placeholder: 'Describe what you want' },
 		duration: true,
-		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "seedance-1.5", "seedance-2.0", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "gemini-omni-1.1", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
+		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "wan-3.0", "happywan", "seedance-1.5", "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "kling-4.0", "kling-4.5-preview", "gemini-omni-1.1", "gemini-omni-1.2", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
 		resolutions: ["360p", "480p", "720p", "1080p", "4k"],
 	},
 	{
@@ -219,7 +219,7 @@ export const VIDEO_OPERATIONS: Operation[] = [
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
 		duration: true,
-		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "seedance-1.5", "seedance-2.0", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "gemini-omni-1.1", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
+		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "wan-3.0", "happywan", "seedance-1.5", "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "kling-4.0", "kling-4.5-preview", "gemini-omni-1.1", "gemini-omni-1.2", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
 		resolutions: ["360p", "480p", "720p", "1080p", "4k"],
 		aspectRatios: ["16:9", "9:16", "1:1"],
 	},
