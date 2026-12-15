@@ -15,9 +15,10 @@ driven from a shared catalog (`catalog/operations.json`).
 **Self-hosted** — Settings → Community Nodes → Install, then enter
 `@magichourhq/n8n-nodes-magichour`.
 
-**n8n Cloud** — only verified community nodes can be installed. Once this
-package is verified, search for "Magic Hour" in the nodes panel. Installing
-the package by npm name is available only on self-hosted n8n.
+On **n8n Cloud**, select **+** in the editor and search for
+[Magic Hour](https://n8n.io/integrations/magic-hour/).
+An instance owner or admin can install the verified node. Everyone on the
+instance can then use it in their workflows.
 
 See [n8n's community-node installation options](https://docs.n8n.io/integrations/community-nodes/installation-and-management/).
 
@@ -219,8 +220,8 @@ Import [recover-project-with-ai.example.json](workflows/recover-project-with-ai.
 to ask an AI Agent for the status of an existing image project without creating
 another Magic Hour generation.
 
-1. Follow the [self-hosted installation instructions](workflows/README.md#install-and-run).
-   The package is not yet verified for n8n Cloud.
+1. Install the node using the [installation instructions](#installation).
+   This example was tested on self-hosted n8n.
 2. Select your **Magic Hour API** credential on **Get existing Magic Hour image**
    and an **Ollama** credential on **Local Ollama Chat Model**. Ollama must be
    reachable from n8n and serve the selected model. Only
