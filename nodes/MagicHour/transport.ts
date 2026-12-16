@@ -27,14 +27,14 @@ export async function magicHourRequest(
 	this: IExecuteFunctions,
 	method: 'GET' | 'POST' | 'DELETE',
 	path: string,
-	body?: IDataObject,
+	data?: IDataObject,
 ): Promise<IDataObject> {
 	try {
 		return (await this.helpers.httpRequestWithAuthentication.call(this, 'magicHourApi', {
 			method,
 			url: `${BASE_URL}${path}`,
 			headers: { ...SOURCE_HEADERS },
-			body,
+			...(method === 'GET' ? { qs: data } : { body: data }),
 			json: true,
 		})) as IDataObject;
 	} catch (error) {

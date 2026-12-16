@@ -145,7 +145,7 @@ and the job keeps running on Magic Hour, so nothing is lost.
 
 ## Output
 
-One shape across every operation (aligned with the Apify Actor dataset):
+All generation operations use the same output shape (aligned with the Apify Actor dataset):
 
 ```json
 {
@@ -171,6 +171,18 @@ Magic Hour download URLs expire, so add a node that saves the file if you need
 to keep it.
 
 ## Pricing
+
+Choose **Credit Estimate** and then **Image to Video** or **Text to Video**.
+Use the same Magic Hour credential, duration, model and resolution as the Video
+step. Leave model and resolution unset in both steps to use the account defaults.
+
+Compare `{{ $json.estimated_credits }}` with your budget in an If node.
+Only connect the approved branch to the Video step. The estimate returns the
+quote, so read the prompt or image URL from the original input node.
+
+The [estimate](https://docs.magichour.ai/api-reference/video-projects/estimate-video-credits)
+doesn't upload media, start a project or spend credits. It doesn't check your
+balance or whether your plan supports the settings.
 
 Unlike Apify Store PPE, n8n does not take a platform cut on generations.
 Credits are charged on the caller's Magic Hour account only. Use
