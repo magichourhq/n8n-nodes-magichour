@@ -246,13 +246,12 @@ export class MagicHour implements INodeType {
 			let acceptedProjectId: string | null = null;
 			let acceptedCredits: number | null = null;
 			let activeOperation: Operation | undefined;
-			let errorCode = 'generation_failed';
+			let resource: string | undefined;
 			try {
-				const resource = this.getNodeParameter('resource', i) as string;
+				resource = this.getNodeParameter('resource', i) as string;
 				const operation = this.getNodeParameter('operation', i) as string;
 
 				if (resource === 'estimate') {
-					errorCode = 'estimate_failed';
 					const op = VIDEO_ESTIMATES.find((entry) => entry.value === operation);
 					if (!op) {
 						throw new NodeOperationError(
@@ -382,6 +381,10 @@ export class MagicHour implements INodeType {
 				// Honour the workflow's own error setting rather than always
 				// stopping: a 200-item batch should not die on one bad row.
 				if (this.continueOnFail()) {
+					if (resource === 'estimate') {
+						results.push({ json: { error: errorMessage }, pairedItem: { item: i } });
+						continue;
+					}
 					const externalId = (() => {
 						try {
 							return getExternalId.call(this, i);
@@ -400,7 +403,7 @@ export class MagicHour implements INodeType {
 							creditsCharged: acceptedCredits,
 							outputUrl: null,
 							downloadUrls: [],
-							errorCode,
+							errorCode: 'generation_failed',
 							errorMessage,
 						}),
 						pairedItem: { item: i },

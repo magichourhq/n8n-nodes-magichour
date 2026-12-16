@@ -177,6 +177,7 @@ Use the same Magic Hour credential, duration, model and resolution as the Video
 step. Leave model and resolution unset in both steps to use the account defaults.
 
 Compare `{{ $json.estimated_credits }}` with your budget in an If node.
+Stop on errors or send failed estimates to a separate error output.
 Only connect the approved branch to the Video step. The estimate returns the
 quote, so read the prompt or image URL from the original input node.
 
