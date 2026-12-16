@@ -317,7 +317,7 @@ export const IMAGE_OPERATIONS: Operation[] = [
 		{ name: 'image', displayName: 'Image', kind: 'image', assetKey: 'image_file_paths', required: true, description: 'Image input' },
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
-		models: ["default", "nano-banana-2", "gpt-image-2", "flux-2-klein", "nano-banana-2-lite", "qwen-edit", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "nano-banana", "nano-banana-pro"],
+		models: ["default", "nano-banana-2", "nano-banana-2.1", "nano-banana-3", "gpt-image-2", "gpt-image-2.5-flare", "flux-2-klein", "flux-3-klein", "nano-banana-2-lite", "qwen-edit", "qwen-image-2.1", "krea-2", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "seedream-v5-flash", "nano-banana", "nano-banana-pro"],
 		resolutions: ["auto", "640px", "1k", "2k", "4k"],
 		aspectRatios: ["auto", "16:9", "9:16", "4:3", "3:2", "1:1", "4:5", "2:3"],
 		extra: () => ({ image_count: 1 }),
@@ -335,7 +335,7 @@ export const IMAGE_OPERATIONS: Operation[] = [
 		media: [
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
-		models: ["default", "nano-banana-2", "gpt-image-2", "z-image-turbo", "flux-2-klein", "nano-banana-2-lite", "seedream-v4", "seedream-v5-pro", "nano-banana", "nano-banana-pro", "flux-schnell", "seedream"],
+		models: ["default", "nano-banana-2", "nano-banana-2.1", "nano-banana-3", "gpt-image-2", "gpt-image-2.5-flare", "z-image-turbo", "flux-2-klein", "flux-3-klein", "nano-banana-2-lite", "qwen-image-2.1", "krea-2", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "seedream-v5-flash", "nano-banana", "nano-banana-pro", "flux-schnell", "seedream"],
 		resolutions: ["auto", "640px", "1k", "2k", "4k"],
 		aspectRatios: ["1:1", "16:9", "9:16"],
 		extra: () => ({ image_count: 1 }),
