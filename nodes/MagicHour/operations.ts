@@ -643,13 +643,17 @@ export function operationProperties(resource: string, operations: Operation[]): 
 			});
 		}
 		if (op.resolutions) {
-			const resolutions = op.resolutions.map((r) => ({ name: r, value: r }));
+			const hasAuto = op.resolutions.includes('auto');
+			const resolutions = op.resolutions.map((r) => ({
+				name: r === 'auto' ? 'Auto (Legacy)' : r,
+				value: r,
+			}));
 			let resolutionDefault = op.resolutions.includes('720p')
 				? '720p'
 				: op.resolutions.includes('1k')
 					? '1k'
 					: op.resolutions[0];
-			if (op.slug === 'image-to-video' || op.slug === 'text-to-video') {
+			if (hasAuto || op.slug === 'image-to-video' || op.slug === 'text-to-video') {
 				resolutionDefault = '';
 				resolutions.unshift({ name: 'API Default', value: '' });
 			}
@@ -658,7 +662,9 @@ export function operationProperties(resource: string, operations: Operation[]): 
 				name: 'resolution',
 				type: 'options',
 				default: resolutionDefault,
-				description: 'Output resolution',
+				description: hasAuto
+					? 'API Default lets Magic Hour choose a size for your plan and model. Larger images can cost more credits.'
+					: 'Output resolution',
 				options: resolutions,
 			});
 		}
