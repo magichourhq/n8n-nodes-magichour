@@ -643,18 +643,23 @@ export function operationProperties(resource: string, operations: Operation[]): 
 			});
 		}
 		if (op.resolutions) {
-			const resolutionDefault = op.resolutions.includes('720p')
+			const resolutions = op.resolutions.map((r) => ({ name: r, value: r }));
+			let resolutionDefault = op.resolutions.includes('720p')
 				? '720p'
 				: op.resolutions.includes('1k')
 					? '1k'
 					: op.resolutions[0];
+			if (op.slug === 'image-to-video' || op.slug === 'text-to-video') {
+				resolutionDefault = '';
+				resolutions.unshift({ name: 'API Default', value: '' });
+			}
 			options.push({
 				displayName: 'Resolution',
 				name: 'resolution',
 				type: 'options',
 				default: resolutionDefault,
 				description: 'Output resolution',
-				options: op.resolutions.map((r) => ({ name: r, value: r })),
+				options: resolutions,
 			});
 		}
 		if (op.aspectRatios) {
