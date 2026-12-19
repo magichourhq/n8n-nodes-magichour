@@ -31,3 +31,17 @@ Import [A-product-video-automation.json](../templates/A-product-video-automation
 Keep the original execution and its `projectId`. If waiting times out, the error includes that ID; the job may still be running. Use a Magic Hour node with **Resource → Project**, **Operation → Get Status**, **Project Type → Video** and that same ID. A completed project returns `status: complete` and `downloads[].url`; download the first URL with an HTTP Request node set to **Response Format → File**. Project status uses the raw API shape, unlike the generation node's `status: succeeded` and `outputUrl`. Preserve the full signed URL. Do not rerun a billable create to retrieve an existing result.
 
 To save the recovered video in Dropbox, connect the [Dropbox node](https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.dropbox/) after HTTP Request. Choose **File → Upload**, enable **Binary Data**, and pass the downloaded file in the `data` field. Save it as `<project-id>.mp4` in a folder you use for Magic Hour videos. If delivery fails, look up the same project ID for a fresh download URL and upload to the same Dropbox path.
+
+## Dub a video
+
+Import [dub-video.example.json](dub-video.example.json) to translate speech, preserve the speaker's voice and sync their lips. The workflow uses [Video Translator](https://docs.magichour.ai/api-reference/video-projects/ai-video-translator) through HTTP Request and the official Magic Hour node to check the result. You need permission to use the footage and voice.
+
+1. [Install the node](#install-and-run). Select the same **Magic Hour API** credential on **Estimate dubbing credits**, **Create dub** and **Get video status**. Keep the download node unauthenticated.
+2. Leave `maxCredits` at 0. Run once and read `estimated_credits` in **Review estimate and settings**. This step is free and sends no video.
+3. In **Dubbing settings**, set `videoUrl` to a direct HTTPS MP4 with speech in the first five seconds. Choose a supported `targetLanguage` (default `Spanish`) and a unique `dubId` for this job, such as a fresh UUID. Keep private links out of shared exports.
+4. To approve a paid run, set `maxCredits` to your limit and run again. The workflow requests a fresh estimate for seconds 0–5 at 480p and submits only if the quote fits. This is a local check, not a price lock. Save the `id` and `credits_charged` from **Create dub**. Reset `maxCredits` to 0 afterward.
+5. The workflow checks status up to 20 times, waiting 30 seconds between checks. Open **Download dubbed video → Binary → data**. Listen through the clip and check the translation, voice and lip timing.
+
+**Resume a job.** Enter its `id` in `projectId` and run again. The workflow skips estimation and creation and fetches [the same project](https://docs.magichour.ai/api-reference/video-projects/get-video-details). Use this path after a timeout or expired download link. For a failed or canceled project, inspect the status before deciding whether to start over.
+
+**Lost the create response?** Look up `n8n-dub-<dubId>` in [your video projects](https://docs.magichour.ai/api-reference/video-projects/list-video-projects) first. Magic Hour reuses the same request key for 24 hours. Keep the same account, `dubId` and inputs if retrying that exact request within the window. After 24 hours another submission can charge again.
