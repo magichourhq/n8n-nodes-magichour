@@ -84,6 +84,14 @@ fails immediately rather than on your first generation.
 | Auto Subtitles | `/auto-subtitle-generator` |
 | Animation | `/animation` |
 
+For **Image to Video** and **Text to Video**, leave Model and Resolution at
+their defaults to let Magic Hour choose both. If you select a model on Free,
+choose a [supported model and resolution](https://docs.magichour.ai/api-reference/models)
+such as LTX 2.5 at 480p. A named model can otherwise default to a paid resolution.
+
+If a saved workflow uses `kling-2.5-audio`, choose a model that supports audio
+before running it. The API rejects that retired option.
+
 ### Image (14)
 
 | Operation | Endpoint |
