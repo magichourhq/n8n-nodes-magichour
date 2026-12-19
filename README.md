@@ -175,15 +175,19 @@ to keep it.
 Choose **Credit Estimate** and then **Image to Video** or **Text to Video**.
 Use the same Magic Hour credential, duration, model and resolution as the Video
 step. Leave model and resolution unset in both steps to use the account defaults.
+For a batch, reference the same input fields in both steps.
 
-Compare `{{ $json.estimated_credits }}` with your budget in an If node.
+Use an If node to check that `{{ $json.estimated_credits }}` is a number
+within your budget.
 Stop on errors or send failed estimates to a separate error output.
 Only connect the approved branch to the Video step. The estimate returns the
 quote, so read the prompt or image URL from the original input node.
 
 The [estimate](https://docs.magichour.ai/api-reference/video-projects/estimate-video-credits)
-doesn't upload media, start a project or spend credits. It doesn't check your
-balance or whether your plan supports the settings.
+doesn't upload media, start a project or spend credits. Check your balance,
+plan and [model limits](https://docs.magichour.ai/api-reference/models) separately.
+For example, Seedance 2.0 Fast can return a quote for three seconds even
+though generation requires at least four.
 
 Unlike Apify Store PPE, n8n does not take a platform cut on generations.
 Credits are charged on the caller's Magic Hour account only. Use

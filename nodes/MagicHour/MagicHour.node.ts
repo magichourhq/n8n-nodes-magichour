@@ -263,6 +263,11 @@ export class MagicHour implements INodeType {
 						end_seconds: this.getNodeParameter('durationSeconds', i, 5) as number,
 					};
 					setModelAndResolution(query, this.getNodeParameter('options', i, {}) as IDataObject);
+					if (query.model === 'kling-2.5-audio') {
+						throw new NodeOperationError(
+							this.getNode(), 'Magic Hour no longer accepts kling-2.5-audio. Choose a model that supports audio in both steps.', { itemIndex: i },
+						);
+					}
 					const quote = await magicHourRequest.call(this, 'GET', '/estimate/video', query);
 					if (typeof quote.estimated_credits !== 'number') {
 						throw new NodeOperationError(
