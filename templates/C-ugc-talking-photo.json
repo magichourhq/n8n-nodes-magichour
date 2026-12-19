@@ -74,11 +74,24 @@
       "position": [680, 480]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "next-step",
+              "name": "nextStep",
+              "value": "={{ $json.projectId !== '' ? 'The projectId field contains only spaces. Enter an existing video ID to recover it. Clear the field only if you want a new paid video.' : 'No video created. Enter a projectId to recover a video. For a new video, choose the portrait and audio in Drive, check the duration and enable createNew for one paid run. Switch it off afterward.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
       "id": "setup",
       "name": "Review Talking Photo settings",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [900, 840]
     },
     {
