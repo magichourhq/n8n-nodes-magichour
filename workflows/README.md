@@ -1,14 +1,17 @@
 # Product photo → downloadable video
 
-Animate a product photo with Magic Hour, then download the MP4 directly in n8n. Start with one image before connecting a catalog.
+Check the cost of animating one product photo, then download the MP4 directly in n8n. The first run only estimates credits. If you already have a video project ID, you can download that video without starting another generation.
 
 ## Install and run
 
 1. On n8n Cloud, an owner or admin can install [Magic Hour](https://n8n.io/integrations/magic-hour/) from the nodes panel. On self-hosted n8n, go to **Settings → Community Nodes → Install** and enter `@magichourhq/n8n-nodes-magichour`.
 2. Import [image-to-video.example.json](image-to-video.example.json). The included photo is Magic Hour's fictional AURORA product, not a customer asset. Replace its URL with your own authorized product photo when adapting.
-3. Create a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) and save it in a **Magic Hour API** credential in n8n. Select that credential on the Magic Hour node. Never paste a key into the workflow JSON.
-4. Review the prompt and [estimate the cost](https://magichour.ai/api#api-cost-calculator) before running. The five-second example lets Magic Hour choose a resolution for your account. Generation uses Magic Hour credits on every plan.
-5. Run the workflow once. Magic Hour returns `projectId`, `externalId`, `creditsCharged` and `outputUrl`. Open **Download Video → Binary → data** to preview or save the MP4. Inspect the complete video for product shape, label accuracy and unwanted motion before using it.
+3. Save a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) in a **Magic Hour API** credential. Select it on **Estimate video credits**, **Create video (uses credits)** and **Get video status**. Leave both file downloads unauthenticated.
+4. In **Product settings**, leave `projectId` empty and `maxCredits` at 0. Run once and read `estimated_credits` in **Review estimate**. The workflow uses the account defaults for a five-second video. It sends no image for this estimate. A quote does not check plan eligibility or balance.
+5. To create a video, review the prompt and set `maxCredits` to the most you want to spend. Run again. The workflow checks a fresh quote before fetching the image. This limit only checks the estimate. Generation spends credits, and each new run with the limit enabled can create another video.
+6. Save the `projectId` from **Create video (uses credits)** and reset `maxCredits` to 0. Open **Download Video → Binary → data**. Watch the whole MP4 and check the shape, label and motion.
+
+**Recover an existing video.** Put its ID in `projectId` and run the workflow. It skips the estimate, image fetch and creation. If the project is still processing, keep that ID and check again later. If you lost the create response, check [your video projects](https://docs.magichour.ai/api-reference/video-projects/list-video-projects) before running another generation.
 
 ## Existing demonstration
 
