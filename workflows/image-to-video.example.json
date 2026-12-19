@@ -11,6 +11,130 @@
     },
     {
       "parameters": {
+        "assignments": { "assignments": [
+          { "id": "recover-id", "name": "projectId", "value": "", "type": "string" },
+          { "id": "credit-limit", "name": "maxCredits", "value": 0, "type": "number" },
+          { "id": "duration", "name": "durationSeconds", "value": 5, "type": "number" }
+        ] },
+        "options": {}
+      },
+      "id": "product-settings",
+      "name": "Product settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "has-project", "leftValue": "={{ $json.projectId.trim() }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty", "singleValue": true } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "resume",
+      "name": "Resume by ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 0]
+    },
+    {
+      "parameters": {
+        "resource": "project",
+        "operation": "get",
+        "projectType": "video-projects",
+        "projectId": "={{ $json.projectId.trim() }}"
+      },
+      "id": "get-video",
+      "name": "Get video status",
+      "type": "@magichourhq/n8n-nodes-magichour.magicHour",
+      "typeVersion": 1,
+      "position": [700, -200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "downloadable", "leftValue": "={{ $json.status === 'complete' && ($json.downloads?.[0]?.url ?? '').startsWith('https://') }}", "rightValue": "", "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ready",
+      "name": "Ready to download?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [940, -200]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Video ' + $('Product settings').first().json.projectId.trim() + ' is ' + $json.status + '. Check Get video status for details. Keep the same projectId to check again without another generation.' }}"
+      },
+      "id": "keep-id",
+      "name": "Keep the project ID",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [1180, -80]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.magichour.ai/v1/estimate/video?tool=image-to-video&end_seconds={{ $json.durationSeconds }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "magicHourApi",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-MagicHour-Source", "value": "n8n" }] },
+        "options": { "redirect": { "redirect": { "followRedirects": false } } }
+      },
+      "id": "estimate",
+      "name": "Estimate video credits",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [700, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "new-project", "leftValue": "={{ $('Product settings').first().json.projectId === '' }}", "rightValue": "", "operator": { "type": "boolean", "operation": "true", "singleValue": true } },
+            { "id": "within-limit", "leftValue": "={{ typeof $json.estimated_credits === 'number' && $json.estimated_credits > 0 && $json.estimated_credits <= $('Product settings').first().json.maxCredits }}", "rightValue": "", "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "budget",
+      "name": "Within credit limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": { "assignments": [
+          {
+            "id": "next-step",
+            "name": "nextStep",
+            "value": "={{ $('Product settings').first().json.projectId !== '' ? 'The projectId field contains only spaces. Clear it for a new video or enter an existing video ID to recover it.' : typeof $json.estimated_credits === 'number' && $json.estimated_credits > 0 ? 'No video created. Review estimated_credits. To create one video, set maxCredits in Product settings to at least that amount and run again.' : 'No valid estimate. Check Estimate video credits before trying again.' }}",
+            "type": "string"
+          }
+        ] },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "review-estimate",
+      "name": "Review estimate",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1180, 400]
+    },
+    {
+      "parameters": {
         "url": "https://raw.githubusercontent.com/magichourhq/skills/e43c205454e2b98f155cf1632cf158220c564907/examples/aurora/guided-image.png",
         "options": { "response": { "response": { "responseFormat": "file" } } }
       },
@@ -18,7 +142,7 @@
       "name": "Fetch Sample Image",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0]
+      "position": [1180, 160]
     },
     {
       "parameters": {
@@ -27,43 +151,82 @@
         "imageSource": "binary",
         "imageBinaryProperty": "data",
         "prompt": "Slow, smooth dolly in. Keep the bottle fixed and unchanged. Preserve the AURORA label, glass geometry, cap and colors. Soft rim light moves across the glass. No cuts, new objects or text changes.",
-        "durationSeconds": 5,
+        "durationSeconds": "={{ $('Product settings').first().json.durationSeconds }}",
         "additionalFields": { "externalId": "aurora-product-video" },
         "waitForCompletion": true,
-        "timeoutSeconds": 900,
-        "options": {
-          "resolution": "720p"
-        }
+        "timeoutSeconds": 900
       },
       "id": "magic-hour",
-      "name": "Magic Hour",
+      "name": "Create video (uses credits)",
       "type": "@magichourhq/n8n-nodes-magichour.magicHour",
       "typeVersion": 1,
-      "position": [480, 0]
+      "retryOnFail": false,
+      "position": [1420, 160]
     },
     {
       "parameters": {
-        "url": "={{ $json.outputUrl }}",
+        "url": "={{ $json.outputUrl ?? $json.downloads[0].url }}",
         "options": { "response": { "response": { "responseFormat": "file" } } }
       },
       "id": "download-video",
       "name": "Download Video",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, 0]
+      "position": [1660, -200]
+    },
+    {
+      "parameters": {
+        "content": "## Start with a free estimate\nSelect the same Magic Hour API credential on Estimate video credits, Create video and Get video status. Leave maxCredits at 0 and run once. Read estimated_credits in Review estimate.\n\nTo create one video, set maxCredits in Product settings to your limit and run again. Save the projectId and reset maxCredits to 0. Each new generation costs credits.\n\n## Already have a video?\nEnter its projectId to skip creation and get a fresh download. Open Download Video → Binary → data.",
+        "width": 520,
+        "height": 330
+      },
+      "id": "how-to-run",
+      "name": "Estimate and recover",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 200]
     }
   ],
   "connections": {
     "When clicking ‘Test workflow’": {
-      "main": [[{ "node": "Fetch Sample Image", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Product settings", "type": "main", "index": 0 }]]
+    },
+    "Product settings": {
+      "main": [[{ "node": "Resume by ID?", "type": "main", "index": 0 }]]
+    },
+    "Resume by ID?": {
+      "main": [
+        [{ "node": "Get video status", "type": "main", "index": 0 }],
+        [{ "node": "Estimate video credits", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get video status": {
+      "main": [[{ "node": "Ready to download?", "type": "main", "index": 0 }]]
+    },
+    "Ready to download?": {
+      "main": [
+        [{ "node": "Download Video", "type": "main", "index": 0 }],
+        [{ "node": "Keep the project ID", "type": "main", "index": 0 }]
+      ]
+    },
+    "Estimate video credits": {
+      "main": [[{ "node": "Within credit limit?", "type": "main", "index": 0 }]]
+    },
+    "Within credit limit?": {
+      "main": [
+        [{ "node": "Fetch Sample Image", "type": "main", "index": 0 }],
+        [{ "node": "Review estimate", "type": "main", "index": 0 }]
+      ]
     },
     "Fetch Sample Image": {
-      "main": [[{ "node": "Magic Hour", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Create video (uses credits)", "type": "main", "index": 0 }]]
     },
-    "Magic Hour": {
+    "Create video (uses credits)": {
       "main": [[{ "node": "Download Video", "type": "main", "index": 0 }]]
     }
   },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
   "meta": {
     "templateCredsSetupCompleted": false
   }

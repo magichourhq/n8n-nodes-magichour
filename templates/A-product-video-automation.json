@@ -47,8 +47,7 @@
         "durationSeconds": 5,
         "additionalFields": { "externalId": "={{ $json.product_id }}" },
         "waitForCompletion": true,
-        "timeoutSeconds": 900,
-        "options": { "resolution": "720p" }
+        "timeoutSeconds": 900
       },
       "id": "mh",
       "name": "Magic Hour I2V",
@@ -59,8 +58,8 @@
     },
     {
       "parameters": {
-        "operation": "download",
-        "url": "={{ $json.outputUrl }}"
+        "url": "={{ $json.outputUrl }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
       },
       "id": "dl",
       "name": "Download Video",
