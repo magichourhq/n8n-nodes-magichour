@@ -52,14 +52,25 @@ function describeError(err: NodeApiError): string {
 		return 'Magic Hour rejected the API key. Check the credential, or create a new key at https://magichour.ai/developer?tab=api-keys.';
 	}
 	if (code === 402) {
-		const reason = (err.context.data as IDataObject | undefined)?.code;
-		if (reason === 'insufficient_credits') {
-			return 'Not enough Magic Hour credits for this request. Check the balance on the account linked to this API key. Credit packs are available at https://magichour.ai/pricing?section=credit-pack';
+		const details = err.context.data as IDataObject | undefined;
+		if (details?.code === 'insufficient_credits') {
+			const reason = (details.next_action as IDataObject | undefined)?.reason;
+			const billingUrl = 'https://magichour.ai/developer?tab=analytics-billing';
+			if (reason === 'auto_reload_pending') {
+				return `Magic Hour Auto Reload is in progress. Wait until the balance covers this request before retrying. Check the balance at ${billingUrl}`;
+			}
+			if (reason === 'payment_failed') {
+				return 'Magic Hour Auto Reload failed. The account owner can update the payment method at https://magichour.ai/settings';
+			}
+			if (reason === 'spending_limit_reached') {
+				return `The next Magic Hour Auto Reload would exceed the monthly spending limit. Review the limit and balance at ${billingUrl}`;
+			}
+			return `Not enough Magic Hour credits for this request. Check the balance and Auto Reload status for the account linked to this API key at ${billingUrl}`;
 		}
-		if (reason === 'subscription_required') {
+		if (details?.code === 'subscription_required') {
 			return 'This Magic Hour request requires a subscription. See subscription options at https://docs.magichour.ai/billing/subscription-pricing';
 		}
-		if (reason === 'plan_upgrade_required') {
+		if (details?.code === 'plan_upgrade_required') {
 			return 'These settings require a higher Magic Hour plan. Choose a supported model, resolution or duration. See https://docs.magichour.ai/billing/resolution-limits';
 		}
 		return 'Magic Hour requires payment for this request. Check your plan and credit balance.';
