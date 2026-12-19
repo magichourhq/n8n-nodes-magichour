@@ -35,7 +35,7 @@
           "conditions": [
             {
               "id": "has-project",
-              "leftValue": "={{ $json.projectId }}",
+              "leftValue": "={{ $json.projectId.trim() }}",
               "rightValue": "",
               "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
             }
@@ -83,6 +83,12 @@
         "conditions": {
           "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
           "conditions": [
+            {
+              "id": "new-project",
+              "leftValue": "={{ $('Dubbing settings').first().json.projectId === '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            },
             {
               "id": "within-limit",
               "leftValue": "={{ typeof $json.estimated_credits === 'number' && $json.estimated_credits > 0 && $json.estimated_credits <= $('Dubbing settings').first().json.maxCredits }}",
