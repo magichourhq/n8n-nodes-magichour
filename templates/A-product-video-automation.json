@@ -58,8 +58,8 @@
     },
     {
       "parameters": {
-        "operation": "download",
-        "url": "={{ $json.outputUrl }}"
+        "url": "={{ $json.outputUrl }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
       },
       "id": "dl",
       "name": "Download Video",

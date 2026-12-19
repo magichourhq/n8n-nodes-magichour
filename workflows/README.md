@@ -7,7 +7,7 @@ Animate a product photo with Magic Hour, then download the MP4 directly in n8n. 
 1. On n8n Cloud, an owner or admin can install [Magic Hour](https://n8n.io/integrations/magic-hour/) from the nodes panel. On self-hosted n8n, go to **Settings → Community Nodes → Install** and enter `@magichourhq/n8n-nodes-magichour`.
 2. Import [image-to-video.example.json](image-to-video.example.json). The included photo is Magic Hour's fictional AURORA product, not a customer asset. Replace its URL with your own authorized product photo when adapting.
 3. Create a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) and save it in a **Magic Hour API** credential in n8n. Select that credential on the Magic Hour node. Never paste a key into the workflow JSON.
-4. Review the prompt and [estimate the cost](https://magichour.ai/api#api-cost-calculator) before running. The five-second example uses your plan’s default resolution, currently 480p on Free and 720p on paid plans. Generation uses Magic Hour credits on every plan.
+4. Review the prompt and [estimate the cost](https://magichour.ai/api#api-cost-calculator) before running. The five-second example lets Magic Hour choose a resolution for your account. Generation uses Magic Hour credits on every plan.
 5. Run the workflow once. Magic Hour returns `projectId`, `externalId`, `creditsCharged` and `outputUrl`. Open **Download Video → Binary → data** to preview or save the MP4. Inspect the complete video for product shape, label accuracy and unwanted motion before using it.
 
 ## Existing demonstration
