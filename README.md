@@ -16,9 +16,13 @@ driven from a shared catalog (`catalog/operations.json`).
 `@magichourhq/n8n-nodes-magichour`.
 
 On **n8n Cloud**, select **+** in the editor and search for
-[Magic Hour](https://n8n.io/integrations/magic-hour/).
-An instance owner or admin can install the verified node. Everyone on the
-instance can then use it in their workflows.
+[Magic Hour](https://n8n.io/integrations/magic-hour/). Under **More from the
+community**, an owner or admin can select **Magic Hour** and then **Install**.
+Everyone on the instance can then use the node.
+
+If Magic Hour doesn't appear, ask the instance owner to check that
+**Verified community nodes** is on under **Instance settings** in the
+[n8n Cloud console](https://docs.n8n.io/deploy/use-n8n-cloud/use-the-cloud-console).
 
 See [n8n's community-node installation options](https://docs.n8n.io/integrations/community-nodes/installation-and-management/).
 
