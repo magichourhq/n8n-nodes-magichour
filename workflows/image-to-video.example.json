@@ -115,11 +115,22 @@
       "position": [940, 200]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "assignments": { "assignments": [
+          {
+            "id": "next-step",
+            "name": "nextStep",
+            "value": "={{ $('Product settings').first().json.projectId !== '' ? 'The projectId field contains only spaces. Clear it for a new video or enter an existing video ID to recover it.' : typeof $json.estimated_credits === 'number' && $json.estimated_credits > 0 ? 'No video created. Review estimated_credits. To create one video, set maxCredits in Product settings to at least that amount and run again.' : 'No valid estimate. Check Estimate video credits before trying again.' }}",
+            "type": "string"
+          }
+        ] },
+        "includeOtherFields": true,
+        "options": {}
+      },
       "id": "review-estimate",
       "name": "Review estimate",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [1180, 400]
     },
     {
