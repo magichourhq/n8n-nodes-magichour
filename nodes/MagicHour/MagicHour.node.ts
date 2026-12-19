@@ -302,7 +302,7 @@ export class MagicHour implements INodeType {
 				if (result.status !== 'complete' && result.status !== 'completed') {
 					throw new NodeOperationError(
 						this.getNode(),
-						`Magic Hour could not complete this generation (status: ${result.status}). Project ID ${projectId}.`,
+						`Magic Hour could not complete this generation (status: ${result.status}).`,
 						{ itemIndex: i },
 					);
 				}
@@ -312,7 +312,7 @@ export class MagicHour implements INodeType {
 				});
 				if (!downloadUrls.length) {
 					throw new NodeOperationError(this.getNode(),
-						'Magic Hour completed this project without a usable download URL. Retrieve the same project again before creating another generation.',
+						'Magic Hour completed this project without a usable download URL.',
 						{ itemIndex: i });
 				}
 
@@ -332,8 +332,8 @@ export class MagicHour implements INodeType {
 				});
 			} catch (error) {
 				const originalMessage = (error as Error).message;
-				const errorMessage = acceptedProjectId && !originalMessage.includes(acceptedProjectId)
-					? `${originalMessage} Project ID ${acceptedProjectId}. Retrieve this existing project before creating another generation.`
+				const errorMessage = acceptedProjectId && activeOperation
+					? `${originalMessage} Before starting another generation, use Project → Get Status with Project Type set to ${activeOperation.mediaType} and Project ID ${acceptedProjectId}.`
 					: originalMessage;
 				// Honour the workflow's own error setting rather than always
 				// stopping: a 200-item batch should not die on one bad row.
@@ -366,7 +366,10 @@ export class MagicHour implements INodeType {
 				if (error instanceof NodeOperationError) {
 					throw new NodeOperationError(this.getNode(), errorMessage, { itemIndex: i });
 				}
-				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i, message: errorMessage });
+				const apiError = new NodeApiError(this.getNode(), error as JsonObject);
+				apiError.message = errorMessage;
+				apiError.context.itemIndex = i;
+				throw apiError;
 			}
 		}
 

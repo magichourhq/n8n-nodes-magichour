@@ -1,4 +1,4 @@
-import type { IExecuteFunctions, IDataObject } from 'n8n-workflow';
+import type { IExecuteFunctions, IDataObject, JsonObject } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 export const BASE_URL = 'https://api.magichour.ai/v1';
@@ -38,21 +38,31 @@ export async function magicHourRequest(
 			json: true,
 		})) as IDataObject;
 	} catch (error) {
-		throw new NodeApiError(this.getNode(), error as never, {
-			message: describeError(error),
-		});
+		// n8n returns an existing NodeApiError unchanged, ignoring constructor options.
+		const apiError = new NodeApiError(this.getNode(), error as JsonObject);
+		apiError.message = describeError(apiError);
+		throw apiError;
 	}
 }
 
 /** Turn Magic Hour's errors into something a workflow author can act on. */
-function describeError(error: unknown): string {
-	const err = error as { httpCode?: string; statusCode?: number; message?: string };
-	const code = Number(err.httpCode ?? err.statusCode);
+function describeError(err: NodeApiError): string {
+	const code = Number(err.httpCode);
 	if (code === 401 || code === 403) {
 		return 'Magic Hour rejected the API key. Check the credential, or create a new key at https://magichour.ai/developer?tab=api-keys.';
 	}
 	if (code === 402) {
-		return 'Not enough Magic Hour credits for this generation. View credit packs for the account connected to this API key at https://magichour.ai/pricing?section=credit-pack';
+		const reason = (err.context.data as IDataObject | undefined)?.code;
+		if (reason === 'insufficient_credits') {
+			return 'Not enough Magic Hour credits for this request. Check the balance on the account linked to this API key. Credit packs are available at https://magichour.ai/pricing?section=credit-pack';
+		}
+		if (reason === 'subscription_required') {
+			return 'This Magic Hour request requires a subscription. See subscription options at https://docs.magichour.ai/billing/subscription-pricing';
+		}
+		if (reason === 'plan_upgrade_required') {
+			return 'These settings require a higher Magic Hour plan. Choose a supported model, resolution or duration. See https://docs.magichour.ai/billing/resolution-limits';
+		}
+		return 'Magic Hour requires payment for this request. Check your plan and credit balance.';
 	}
 	if (code === 429) {
 		return 'Magic Hour rate limit reached. Reduce the batch size or add a Wait node between items.';
@@ -150,7 +160,7 @@ export async function waitForCompletion(
 		if (Date.now() > deadline) {
 			throw new NodeOperationError(
 				this.getNode(),
-				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running. Check project ${projectId} using Project → Get Status before starting another generation.`,
+				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running.`,
 				{ itemIndex },
 			);
 		}
