@@ -125,11 +125,24 @@
       "position": [910, 140]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "next-step",
+              "name": "nextStep",
+              "value": "={{ $('Dubbing settings').first().json.projectId !== '' ? 'The projectId field contains only spaces. Enter an existing video ID to recover it. Clear the field only if you want a new paid dub.' : typeof $json.estimated_credits === 'number' && $json.estimated_credits > 0 ? 'No dub created. In Dubbing settings, check the direct HTTPS videoUrl, targetLanguage and unique dubId. Only set maxCredits to cover estimated_credits if you want to pay for this dub.' : 'No valid estimate. Check Estimate dubbing credits before trying again.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
       "id": "review",
       "name": "Review estimate and settings",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [1160, 320]
     },
     {
