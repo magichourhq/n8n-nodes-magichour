@@ -36,7 +36,7 @@ To save the recovered video in Dropbox, connect the [Dropbox node](https://docs.
 
 Import [dub-video.example.json](dub-video.example.json) to translate speech, preserve the speaker's voice and sync their lips. The workflow uses [Video Translator](https://docs.magichour.ai/api-reference/video-projects/ai-video-translator) through HTTP Request and the official Magic Hour node to check the result. You need permission to use the footage and voice.
 
-1. [Install the node](#install-and-run). Select the same **Magic Hour API** credential on **Estimate dubbing credits**, **Create dub** and **Get video status**. Keep the download node unauthenticated.
+1. Install the [verified Magic Hour node](https://n8n.io/integrations/magic-hour/) from the nodes panel as an n8n Cloud owner or admin, or install `@magichourhq/n8n-nodes-magichour` on a self-hosted instance. Select the same **Magic Hour API** credential on **Estimate dubbing credits**, **Create dub** and **Get video status**. Keep the download node unauthenticated.
 2. Leave `maxCredits` at 0. Run once and read `estimated_credits` in **Review estimate and settings**. This step is free and sends no video.
 3. In **Dubbing settings**, set `videoUrl` to a direct HTTPS MP4 with speech in the first five seconds. Choose a supported `targetLanguage` (default `Spanish`) and a unique `dubId` for this job, such as a fresh UUID. Keep private links out of shared exports.
 4. To approve a paid run, set `maxCredits` to your limit and run again. The workflow requests a fresh estimate for seconds 0–5 at 480p and submits only if the quote fits. This is a local check, not a price lock. Save the `id` and `credits_charged` from **Create dub**. Reset `maxCredits` to 0 afterward.
