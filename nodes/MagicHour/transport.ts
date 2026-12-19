@@ -62,7 +62,7 @@ function describeError(err: NodeApiError): string {
 		if (reason === 'plan_upgrade_required') {
 			return 'These settings require a higher Magic Hour plan. Choose a supported model, resolution or duration. See https://docs.magichour.ai/billing/resolution-limits';
 		}
-		return 'Magic Hour requires payment for this request. Check your plan and credit balance before retrying.';
+		return 'Magic Hour requires payment for this request. Check your plan and credit balance.';
 	}
 	if (code === 429) {
 		return 'Magic Hour rate limit reached. Reduce the batch size or add a Wait node between items.';
@@ -160,7 +160,7 @@ export async function waitForCompletion(
 		if (Date.now() > deadline) {
 			throw new NodeOperationError(
 				this.getNode(),
-				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running. Check project ${projectId} using Project → Get Status before starting another generation.`,
+				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running.`,
 				{ itemIndex },
 			);
 		}
