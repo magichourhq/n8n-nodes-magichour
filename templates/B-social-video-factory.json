@@ -2,7 +2,7 @@
   "name": "Magic Hour — Social video factory",
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Sheet of prompts → Magic Hour Text-to-Video → storage"
+    "description": "Prompts from Google Sheets → Magic Hour Text-to-Video → Google Drive, one approved row at a time"
   },
   "nodes": [
     {
@@ -24,7 +24,65 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [240, 0],
-      "notes": "Columns: row_id, prompt, aspect_ratio (optional)"
+      "notes": "Use row_id, prompt and optional aspect_ratio. Set create_video to YES to spend credits. Save IDs in project_id before rerunning.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "approved-new-video",
+              "leftValue": "={{ $json.create_video === 'YES' && ($json.project_id ?? '') === '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            },
+            {
+              "id": "required-inputs",
+              "leftValue": "={{ String($json.row_id ?? '').trim() !== '' && typeof $json.prompt === 'string' && $json.prompt.trim() !== '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "approve",
+      "name": "Create a new video?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "next-step",
+              "name": "nextStep",
+              "value": "={{ ($json.project_id ?? '') !== '' ? 'Skipped. Use Get Status with the saved video project ID. Check the cell for spaces if it looks blank.' : 'Skipped. A new video costs credits. Fill in row_id and prompt, then set create_video to YES for this row only.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "review",
+      "name": "Review skipped rows",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, 240]
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "loop",
+      "name": "One row at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [720, -100]
     },
     {
       "parameters": {
@@ -32,7 +90,7 @@
         "operation": "textToVideo",
         "prompt": "={{ $json.prompt }}",
         "durationSeconds": 5,
-        "additionalFields": { "externalId": "={{ $json.row_id }}" },
+        "additionalFields": { "externalId": "={{ String($json.row_id).trim() }}" },
         "waitForCompletion": true,
         "timeoutSeconds": 900,
         "options": {
@@ -43,12 +101,10 @@
       "name": "Magic Hour T2V",
       "type": "@magichourhq/n8n-nodes-magichour.magicHour",
       "typeVersion": 1,
-      "position": [480, 0],
-      "credentials": { "magicHourApi": { "id": "REPLACE", "name": "Magic Hour API" } }
+      "position": [960, 0]
     },
     {
       "parameters": {
-        "operation": "download",
         "url": "={{ $json.outputUrl }}",
         "options": { "response": { "response": { "responseFormat": "file" } } }
       },
@@ -56,11 +112,11 @@
       "name": "Download Video",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, 0]
+      "position": [1200, 0]
     },
     {
       "parameters": {
-        "name": "={{ $('Prompt Sheet').item.json.row_id }}_social.mp4",
+        "name": "={{ $json.externalId }}_social.mp4",
         "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
         "folderId": { "__rl": true, "mode": "list", "value": "root" }
       },
@@ -68,13 +124,21 @@
       "name": "Save to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [960, 0]
+      "position": [1440, 0]
     }
   ],
   "connections": {
     "When clicking ‘Test workflow’": { "main": [[{ "node": "Prompt Sheet", "type": "main", "index": 0 }]] },
-    "Prompt Sheet": { "main": [[{ "node": "Magic Hour T2V", "type": "main", "index": 0 }]] },
+    "Prompt Sheet": { "main": [[{ "node": "Create a new video?", "type": "main", "index": 0 }]] },
+    "Create a new video?": {
+      "main": [
+        [{ "node": "One row at a time", "type": "main", "index": 0 }],
+        [{ "node": "Review skipped rows", "type": "main", "index": 0 }]
+      ]
+    },
+    "One row at a time": { "main": [[], [{ "node": "Magic Hour T2V", "type": "main", "index": 0 }]] },
     "Magic Hour T2V": { "main": [[{ "node": "Download Video", "type": "main", "index": 0 }]] },
-    "Download Video": { "main": [[{ "node": "Save to Drive", "type": "main", "index": 0 }]] }
+    "Download Video": { "main": [[{ "node": "Save to Drive", "type": "main", "index": 0 }]] },
+    "Save to Drive": { "main": [[{ "node": "One row at a time", "type": "main", "index": 0 }]] }
   }
 }

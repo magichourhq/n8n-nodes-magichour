@@ -21,13 +21,17 @@ Check the cost of animating one product photo, then download the MP4 directly in
 
 ## Scale to a product sheet
 
-Import [A-product-video-automation.json](../templates/A-product-video-automation.json). Configure Google Sheets and Drive credentials, select a sheet and destination folder, and start with one row:
+Import [A-product-video-automation.json](../templates/A-product-video-automation.json) for product photos or [B-social-video-factory.json](../templates/B-social-video-factory.json) for text prompts. Select your Google Sheets, Magic Hour API and Google Drive credentials, then choose the sheet and destination folder. Both templates read the sheet without editing it.
 
-| product_id | image_url | prompt |
-| --- | --- | --- |
-| aurora-001 | Your authorized, downloadable image URL | Slow camera push-in; keep the product, label and colors unchanged. |
+| product_id | image_url | prompt | create_video | project_id |
+| --- | --- | --- | --- | --- |
+| aurora-001 | Your authorized, downloadable image URL | Slow camera push-in; keep the product, label and colors unchanged. | | |
 
-`prompt` is optional. The workflow preserves each row's `product_id` as `externalId` and saves `<product_id>_product.mp4` to Drive. Google OAuth setup is separate from Magic Hour authentication. Review credit use on one item before running a batch.
+For product photos, `prompt` is optional. For social videos, use `row_id`, `prompt`, `aspect_ratio`, `create_video` and `project_id`. The prompt is required and the aspect ratio defaults to `9:16`. Give every row a unique ID.
+
+1. Leave `create_video` blank on every row. Run the workflow and open **Review skipped rows** to check the input and `nextStep`. A nonempty `project_id`, including spaces, skips creation.
+2. Set `create_video` to exactly `YES` on one new row. **Each approved row spends credits without an estimate.** The workflow saves `<product_id>_product.mp4` or `<row_id>_social.mp4` to Drive before starting the next row. An error stops the batch.
+3. **Before rerunning**, match finished videos to their rows using `externalId`. Check the stopped row for a project ID in the error or node output, too. Copy each accepted ID into `project_id` and clear `create_video`. Leaving a row approved with no saved ID can charge you again. If the outcome is unclear, check [your video projects](https://docs.magichour.ai/api-reference/video-projects/list-video-projects) first. Recover missing files by ID using the steps below.
 
 ## Recover without another generation
 

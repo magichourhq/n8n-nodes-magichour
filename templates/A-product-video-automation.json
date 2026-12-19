@@ -2,7 +2,7 @@
   "name": "Magic Hour — Product video automation",
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Shopify/Sheets product rows → Magic Hour Image-to-Video → Google Drive"
+    "description": "Product photos from Google Sheets → Magic Hour Image-to-Video → Google Drive, one approved row at a time"
   },
   "nodes": [
     {
@@ -24,7 +24,65 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [240, 0],
-      "notes": "Columns: product_id, image_url, prompt (optional)"
+      "notes": "Use product_id, image_url and optional prompt. Set create_video to YES to spend credits. Save IDs in project_id before rerunning.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "approved-new-video",
+              "leftValue": "={{ $json.create_video === 'YES' && ($json.project_id ?? '') === '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            },
+            {
+              "id": "required-inputs",
+              "leftValue": "={{ String($json.product_id ?? '').trim() !== '' && typeof $json.image_url === 'string' && $json.image_url.trim() !== '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "approve",
+      "name": "Create a new video?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "next-step",
+              "name": "nextStep",
+              "value": "={{ ($json.project_id ?? '') !== '' ? 'Skipped. Use Get Status with the saved video project ID. Check the cell for spaces if it looks blank.' : 'Skipped. A new video costs credits. Fill in product_id and image_url, then set create_video to YES for this row only.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "review",
+      "name": "Review skipped rows",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, 240]
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "loop",
+      "name": "One row at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [720, -100]
     },
     {
       "parameters": {
@@ -35,7 +93,7 @@
       "name": "Fetch Product Image",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0]
+      "position": [960, 0]
     },
     {
       "parameters": {
@@ -45,7 +103,7 @@
         "imageBinaryProperty": "data",
         "prompt": "={{ $json.prompt || 'Subtle product motion, clean studio lighting, slow camera push-in' }}",
         "durationSeconds": 5,
-        "additionalFields": { "externalId": "={{ $json.product_id }}" },
+        "additionalFields": { "externalId": "={{ String($json.product_id).trim() }}" },
         "waitForCompletion": true,
         "timeoutSeconds": 900
       },
@@ -53,8 +111,7 @@
       "name": "Magic Hour I2V",
       "type": "@magichourhq/n8n-nodes-magichour.magicHour",
       "typeVersion": 1,
-      "position": [720, 0],
-      "credentials": { "magicHourApi": { "id": "REPLACE", "name": "Magic Hour API" } }
+      "position": [1200, 0]
     },
     {
       "parameters": {
@@ -65,11 +122,11 @@
       "name": "Download Video",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [960, 0]
+      "position": [1440, 0]
     },
     {
       "parameters": {
-        "name": "={{ $('Product Sheet').item.json.product_id }}_product.mp4",
+        "name": "={{ $json.externalId }}_product.mp4",
         "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
         "folderId": { "__rl": true, "mode": "list", "value": "root" }
       },
@@ -77,14 +134,22 @@
       "name": "Save to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [1200, 0]
+      "position": [1680, 0]
     }
   ],
   "connections": {
     "When clicking ‘Test workflow’": { "main": [[{ "node": "Product Sheet", "type": "main", "index": 0 }]] },
-    "Product Sheet": { "main": [[{ "node": "Fetch Product Image", "type": "main", "index": 0 }]] },
+    "Product Sheet": { "main": [[{ "node": "Create a new video?", "type": "main", "index": 0 }]] },
+    "Create a new video?": {
+      "main": [
+        [{ "node": "One row at a time", "type": "main", "index": 0 }],
+        [{ "node": "Review skipped rows", "type": "main", "index": 0 }]
+      ]
+    },
+    "One row at a time": { "main": [[], [{ "node": "Fetch Product Image", "type": "main", "index": 0 }]] },
     "Fetch Product Image": { "main": [[{ "node": "Magic Hour I2V", "type": "main", "index": 0 }]] },
     "Magic Hour I2V": { "main": [[{ "node": "Download Video", "type": "main", "index": 0 }]] },
-    "Download Video": { "main": [[{ "node": "Save to Drive", "type": "main", "index": 0 }]] }
+    "Download Video": { "main": [[{ "node": "Save to Drive", "type": "main", "index": 0 }]] },
+    "Save to Drive": { "main": [[{ "node": "One row at a time", "type": "main", "index": 0 }]] }
   }
 }
