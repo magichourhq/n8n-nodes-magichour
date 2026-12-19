@@ -26,6 +26,10 @@ const MEDIA_MIME: Record<string, string> = {
 	audio: 'audio/mpeg',
 };
 
+const VIDEO_ESTIMATES = VIDEO_OPERATIONS
+	.filter((op) => op.slug === 'image-to-video' || op.slug === 'text-to-video')
+	.map((op) => ({ ...op, value: op.slug, media: [], prompt: undefined, aspectRatios: undefined }));
+
 export class MagicHour implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Magic Hour',
@@ -50,6 +54,7 @@ export class MagicHour implements INodeType {
 				default: 'video',
 				options: [
 					{ name: 'Audio', value: 'audio' },
+					{ name: 'Credit Estimate', value: 'estimate' },
 					{ name: 'File', value: 'file' },
 					{ name: 'Image', value: 'image' },
 					{ name: 'Project', value: 'project' },
@@ -87,6 +92,20 @@ export class MagicHour implements INodeType {
 				displayOptions: { show: { resource: ['audio'] } },
 				options: AUDIO_OPERATIONS.map((op) => ({
 					name: op.name, value: op.value, action: op.action, description: op.description,
+				})),
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				default: 'image-to-video',
+				displayOptions: { show: { resource: ['estimate'] } },
+				options: VIDEO_ESTIMATES.map((op) => ({
+					name: op.name,
+					value: op.value,
+					action: `Estimate credits for ${op.name.toLowerCase()}`,
+					description: 'Check the credit cost without uploading media or starting a generation',
 				})),
 			},
 			{
@@ -165,6 +184,7 @@ export class MagicHour implements INodeType {
 			...operationProperties('video', VIDEO_OPERATIONS),
 			...operationProperties('image', IMAGE_OPERATIONS),
 			...operationProperties('audio', AUDIO_OPERATIONS),
+			...operationProperties('estimate', VIDEO_ESTIMATES),
 
 			{
 				displayName: 'Additional Fields',
@@ -226,9 +246,37 @@ export class MagicHour implements INodeType {
 			let acceptedProjectId: string | null = null;
 			let acceptedCredits: number | null = null;
 			let activeOperation: Operation | undefined;
+			let resource: string | undefined;
 			try {
-				const resource = this.getNodeParameter('resource', i) as string;
+				resource = this.getNodeParameter('resource', i) as string;
 				const operation = this.getNodeParameter('operation', i) as string;
+
+				if (resource === 'estimate') {
+					const op = VIDEO_ESTIMATES.find((entry) => entry.value === operation);
+					if (!op) {
+						throw new NodeOperationError(
+							this.getNode(), 'Choose Image to Video or Text to Video to estimate credits', { itemIndex: i },
+						);
+					}
+					const query: IDataObject = {
+						tool: op.slug,
+						end_seconds: this.getNodeParameter('durationSeconds', i, 5) as number,
+					};
+					setModelAndResolution(query, this.getNodeParameter('options', i, {}) as IDataObject);
+					if (query.model === 'kling-2.5-audio') {
+						throw new NodeOperationError(
+							this.getNode(), 'Magic Hour no longer accepts kling-2.5-audio. Choose a model that supports audio in both steps.', { itemIndex: i },
+						);
+					}
+					const quote = await magicHourRequest.call(this, 'GET', '/estimate/video', query);
+					if (typeof quote.estimated_credits !== 'number') {
+						throw new NodeOperationError(
+							this.getNode(), 'Magic Hour did not return a credit estimate', { itemIndex: i },
+						);
+					}
+					results.push({ json: quote, pairedItem: { item: i } });
+					continue;
+				}
 
 				if (resource === 'project') {
 					const projectId = this.getNodeParameter('projectId', i) as string;
@@ -338,6 +386,10 @@ export class MagicHour implements INodeType {
 				// Honour the workflow's own error setting rather than always
 				// stopping: a 200-item batch should not die on one bad row.
 				if (this.continueOnFail()) {
+					if (resource === 'estimate') {
+						results.push({ json: { error: errorMessage }, pairedItem: { item: i } });
+						continue;
+					}
 					const externalId = (() => {
 						try {
 							return getExternalId.call(this, i);
@@ -411,6 +463,11 @@ function shapeOutput(fields: {
 		errorCode: fields.errorCode ?? null,
 		errorMessage: fields.errorMessage ?? null,
 	};
+}
+
+function setModelAndResolution(target: IDataObject, options: IDataObject) {
+	if (options.model && options.model !== 'default') target.model = options.model;
+	if (options.resolution) target.resolution = options.resolution;
 }
 
 /** Assemble the create-request body, uploading any binary inputs first. */
@@ -494,8 +551,7 @@ async function buildPayload(
 		style.transition_speed = style.transition_speed ?? 5;
 	}
 
-	if (options.model && options.model !== 'default') payload.model = options.model;
-	if (options.resolution) payload.resolution = options.resolution;
+	setModelAndResolution(payload, options);
 	if (options.aspectRatio) payload.aspect_ratio = options.aspectRatio;
 
 	// body-swap requires resolution — default when the Options collection is empty
