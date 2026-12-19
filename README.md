@@ -189,10 +189,11 @@ than stop. Failed items come through with `status: "failed"` and an
 Magic Hour rate-limits heavy bursts; if you hit one, the node says so and a
 Wait node between items resolves it.
 
-## Example workflow
+## Example workflows
 
-Import [`workflows/image-to-video.example.json`](workflows/image-to-video.example.json)
-into n8n, attach your Magic Hour credential, and run.
+- [Animate a product photo](workflows/README.md#install-and-run) and download the MP4.
+- [Dub the first five seconds of speech](workflows/README.md#dub-a-video) into another language. Start with a free estimate or retrieve an existing project by ID.
+- [Make a talking avatar](templates/C-ugc-talking-photo.json) from a portrait and a recording in Google Drive. Use assets you have permission to animate. Running the template spends credits.
 
 ## Templates (§11)
 
