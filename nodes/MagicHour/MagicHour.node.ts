@@ -366,7 +366,10 @@ export class MagicHour implements INodeType {
 				if (error instanceof NodeOperationError) {
 					throw new NodeOperationError(this.getNode(), errorMessage, { itemIndex: i });
 				}
-				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i, message: errorMessage });
+				const apiError = new NodeApiError(this.getNode(), error as JsonObject);
+				apiError.message = errorMessage;
+				apiError.context.itemIndex = i;
+				throw apiError;
 			}
 		}
 
