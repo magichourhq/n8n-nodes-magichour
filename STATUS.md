@@ -3,7 +3,9 @@
 For a new self-hosted installation, go to **Settings → Community Nodes → Install** and enter
 [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour).
 Use the [self-hosted setup guide](README.md#installation) to connect Magic Hour and run a workflow.
-n8n Cloud approval for the official package is still pending.
+
+[Magic Hour](https://n8n.io/integrations/magic-hour/) is verified on n8n Cloud.
+An instance owner or admin can [install it from the nodes panel](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes).
 
 ## September 2026 archive
 
