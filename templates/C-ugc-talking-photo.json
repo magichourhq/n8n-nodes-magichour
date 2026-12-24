@@ -2,7 +2,7 @@
   "name": "Magic Hour — UGC talking photo",
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Drive portrait + audio/script → Magic Hour Talking Photo → Drive"
+    "description": "Animate a portrait with speech from Google Drive or recover an existing Magic Hour video by project ID."
   },
   "nodes": [
     {
@@ -11,7 +11,88 @@
       "name": "When clicking ‘Test workflow’",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [0, 80]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "project-id", "name": "projectId", "value": "", "type": "string" },
+            { "id": "create-new", "name": "createNew", "value": false, "type": "boolean" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "settings",
+      "name": "Talking Photo settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "has-project",
+              "leftValue": "={{ $json.projectId.trim() }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "resume",
+      "name": "Resume by ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "allow-create",
+              "leftValue": "={{ $json.createNew === true && $json.projectId === '' }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "approve",
+      "name": "Create a new video?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [680, 480]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "next-step",
+              "name": "nextStep",
+              "value": "={{ $json.projectId !== '' ? 'The projectId field contains only spaces. Enter an existing video ID to recover it. Clear the field only if you want a new paid video.' : 'No video created. Enter a projectId to recover a video. For a new video, choose the portrait and audio in Drive, check the duration and enable createNew for one paid run. Switch it off afterward.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "setup",
+      "name": "Review Talking Photo settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 840]
     },
     {
       "parameters": {
@@ -23,7 +104,7 @@
       "name": "Portrait from Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [240, 180],
+      "position": [900, 360],
       "notes": "Select a face/portrait image"
     },
     {
@@ -36,7 +117,7 @@
       "name": "Audio from Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [240, 420],
+      "position": [900, 600],
       "notes": "Select the spoken script audio (mp3/wav)"
     },
     {
@@ -49,7 +130,7 @@
       "name": "Merge Portrait + Audio",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [480, 300]
+      "position": [1120, 480]
     },
     {
       "parameters": {
@@ -61,32 +142,107 @@
         "audioBinaryProperty": "audio",
         "durationSeconds": 10,
         "additionalFields": { "externalId": "ugc-talking-photo" },
-        "waitForCompletion": true,
-        "timeoutSeconds": 1200
+        "waitForCompletion": false
       },
       "id": "mh",
-      "name": "Magic Hour Talking Photo",
+      "name": "Create Talking Photo (uses credits)",
       "type": "@magichourhq/n8n-nodes-magichour.magicHour",
       "typeVersion": 1,
-      "position": [720, 300],
-      "credentials": { "magicHourApi": { "id": "REPLACE", "name": "Magic Hour API" } },
-      "notes": "Uses the portrait and audio binary fields from the Drive downloads"
+      "position": [1360, 480],
+      "retryOnFail": false,
+      "notes": "Match Duration (Seconds) to the speech clip. Save the returned projectId before running again."
+    },
+    {
+      "parameters": { "resume": "timeInterval", "amount": 30, "unit": "seconds" },
+      "id": "wait",
+      "name": "Wait 30 seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1640, 480]
     },
     {
       "parameters": {
-        "operation": "download",
-        "url": "={{ $json.outputUrl }}",
-        "options": { "response": { "response": { "responseFormat": "file" } } }
+        "resource": "project",
+        "operation": "get",
+        "projectType": "video-projects",
+        "projectId": "={{ ($json.projectId || $json.id).trim() }}"
+      },
+      "id": "status",
+      "name": "Get video status",
+      "type": "@magichourhq/n8n-nodes-magichour.magicHour",
+      "typeVersion": 1,
+      "position": [1800, 80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "downloadable",
+              "leftValue": "={{ $json.status === 'complete' && ($json.downloads?.[0]?.url ?? '').startsWith('https://') }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ready",
+      "name": "Ready to download?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2020, 80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "pending",
+              "leftValue": "={{ ['queued', 'rendering'].includes($json.status) && $runIndex < 39 }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "pending",
+      "name": "Still processing?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2020, 480]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Project ' + $json.id + ' is ' + $json.status + '. Check Get video status for details. To check the same project again, enter this ID in Talking Photo settings.' }}"
+      },
+      "id": "stop",
+      "name": "Keep the project ID",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [2280, 600]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.downloads[0].url }}",
+        "options": { "response": { "response": { "responseFormat": "file", "outputPropertyName": "data" } } }
       },
       "id": "dl",
       "name": "Download Result",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [960, 300]
+      "position": [2260, 80]
     },
     {
       "parameters": {
-        "name": "talking_photo_ugc.mp4",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ 'talking-photo-' + $json.id + '.mp4' }}",
         "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
         "folderId": { "__rl": true, "mode": "list", "value": "root" }
       },
@@ -94,20 +250,73 @@
       "name": "Save to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [1200, 300]
+      "position": [2480, 80]
+    },
+    {
+      "parameters": {
+        "content": "## Create a talking photo\n[Create an API key](https://magichour.ai/developer?tab=api-keys) and select the same **Magic Hour API** credential on Create Talking Photo and Get video status. Connect Google Drive and choose an output folder.\n\nChoose a portrait and a speech recording you have permission to use. Match the duration on Create Talking Photo to your clip (10 seconds by default).\n\nLeave `projectId` empty and switch `createNew` on for one run. Each new video uses credits. Switch it off afterward.",
+        "width": 535,
+        "height": 365,
+        "color": 5
+      },
+      "id": "instructions",
+      "name": "Setup and creation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 340]
+    },
+    {
+      "parameters": {
+        "content": "## Recover a video without creating another one\nAfter a timeout or failed download, copy `projectId` from Create Talking Photo into Talking Photo settings. An ID always skips creation. The workflow checks status up to 40 times.\n\nCheck Drive for the file first. Running again can upload a second copy. If you lost the ID, find the original project before starting another.",
+        "width": 550,
+        "height": 245,
+        "color": 4
+      },
+      "id": "recovery",
+      "name": "Recovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [940, -240]
     }
   ],
   "connections": {
-    "When clicking ‘Test workflow’": {
-      "main": [[
-        { "node": "Portrait from Drive", "type": "main", "index": 0 },
-        { "node": "Audio from Drive", "type": "main", "index": 0 }
-      ]]
+    "When clicking ‘Test workflow’": { "main": [[{ "node": "Talking Photo settings", "type": "main", "index": 0 }]] },
+    "Talking Photo settings": { "main": [[{ "node": "Resume by ID?", "type": "main", "index": 0 }]] },
+    "Resume by ID?": {
+      "main": [
+        [{ "node": "Get video status", "type": "main", "index": 0 }],
+        [{ "node": "Create a new video?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create a new video?": {
+      "main": [
+        [
+          { "node": "Portrait from Drive", "type": "main", "index": 0 },
+          { "node": "Audio from Drive", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Review Talking Photo settings", "type": "main", "index": 0 }]
+      ]
     },
     "Portrait from Drive": { "main": [[{ "node": "Merge Portrait + Audio", "type": "main", "index": 0 }]] },
     "Audio from Drive": { "main": [[{ "node": "Merge Portrait + Audio", "type": "main", "index": 1 }]] },
-    "Merge Portrait + Audio": { "main": [[{ "node": "Magic Hour Talking Photo", "type": "main", "index": 0 }]] },
-    "Magic Hour Talking Photo": { "main": [[{ "node": "Download Result", "type": "main", "index": 0 }]] },
+    "Merge Portrait + Audio": { "main": [[{ "node": "Create Talking Photo (uses credits)", "type": "main", "index": 0 }]] },
+    "Create Talking Photo (uses credits)": { "main": [[{ "node": "Wait 30 seconds", "type": "main", "index": 0 }]] },
+    "Wait 30 seconds": { "main": [[{ "node": "Get video status", "type": "main", "index": 0 }]] },
+    "Get video status": { "main": [[{ "node": "Ready to download?", "type": "main", "index": 0 }]] },
+    "Ready to download?": {
+      "main": [
+        [{ "node": "Download Result", "type": "main", "index": 0 }],
+        [{ "node": "Still processing?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Still processing?": {
+      "main": [
+        [{ "node": "Wait 30 seconds", "type": "main", "index": 0 }],
+        [{ "node": "Keep the project ID", "type": "main", "index": 0 }]
+      ]
+    },
     "Download Result": { "main": [[{ "node": "Save to Drive", "type": "main", "index": 0 }]] }
-  }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
 }
