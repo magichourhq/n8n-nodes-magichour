@@ -184,7 +184,7 @@ export const VIDEO_OPERATIONS: Operation[] = [
 		],
 		prompt: { required: false, placeholder: 'Describe what you want' },
 		duration: true,
-		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "seedance-1.5", "seedance-2.0", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "gemini-omni-1.1", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
+		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "wan-3.0", "happywan", "seedance-1.5", "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "kling-4.0", "kling-4.5-preview", "gemini-omni-1.1", "gemini-omni-1.2", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance"],
 		resolutions: ["360p", "480p", "720p", "1080p", "4k"],
 	},
 	{
@@ -219,7 +219,7 @@ export const VIDEO_OPERATIONS: Operation[] = [
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
 		duration: true,
-		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "seedance-1.5", "seedance-2.0", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "gemini-omni-1.1", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance", "kling-2.5-audio"],
+		models: ["default", "ltx-2", "ltx-2.3", "ltx-2.5", "minimax-h3", "wan-2.2", "wan-3.0", "happywan", "seedance-1.5", "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "kling-2.5", "kling-2.6", "kling-3.0", "kling-4.0", "kling-4.5-preview", "gemini-omni-1.1", "gemini-omni-1.2", "veo3.1", "veo3.1-lite", "sora-2", "kling-1.6", "seedance"],
 		resolutions: ["360p", "480p", "720p", "1080p", "4k"],
 		aspectRatios: ["16:9", "9:16", "1:1"],
 	},
@@ -317,7 +317,7 @@ export const IMAGE_OPERATIONS: Operation[] = [
 		{ name: 'image', displayName: 'Image', kind: 'image', assetKey: 'image_file_paths', required: true, description: 'Image input' },
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
-		models: ["default", "nano-banana-2", "gpt-image-2", "flux-2-klein", "nano-banana-2-lite", "qwen-edit", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "nano-banana", "nano-banana-pro"],
+		models: ["default", "nano-banana-2", "nano-banana-2.1", "nano-banana-3", "gpt-image-2", "gpt-image-2.5-flare", "flux-2-klein", "flux-3-klein", "nano-banana-2-lite", "qwen-edit", "qwen-image-2.1", "krea-2", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "seedream-v5-flash", "nano-banana", "nano-banana-pro"],
 		resolutions: ["auto", "640px", "1k", "2k", "4k"],
 		aspectRatios: ["auto", "16:9", "9:16", "4:3", "3:2", "1:1", "4:5", "2:3"],
 		extra: () => ({ image_count: 1 }),
@@ -335,7 +335,7 @@ export const IMAGE_OPERATIONS: Operation[] = [
 		media: [
 		],
 		prompt: { required: true, placeholder: 'Describe what you want' },
-		models: ["default", "nano-banana-2", "gpt-image-2", "z-image-turbo", "flux-2-klein", "nano-banana-2-lite", "seedream-v4", "seedream-v5-pro", "nano-banana", "nano-banana-pro", "flux-schnell", "seedream"],
+		models: ["default", "nano-banana-2", "nano-banana-2.1", "nano-banana-3", "gpt-image-2", "gpt-image-2.5-flare", "z-image-turbo", "flux-2-klein", "flux-3-klein", "nano-banana-2-lite", "qwen-image-2.1", "krea-2", "seedream-v4", "seedream-v4.5", "seedream-v5-pro", "seedream-v5-flash", "nano-banana", "nano-banana-pro", "flux-schnell", "seedream"],
 		resolutions: ["auto", "640px", "1k", "2k", "4k"],
 		aspectRatios: ["1:1", "16:9", "9:16"],
 		extra: () => ({ image_count: 1 }),
@@ -643,18 +643,32 @@ export function operationProperties(resource: string, operations: Operation[]): 
 			});
 		}
 		if (op.resolutions) {
-			const resolutionDefault = op.resolutions.includes('720p')
+			const hasAuto = op.resolutions.includes('auto');
+			const isVideoGeneration = op.slug === 'image-to-video' || op.slug === 'text-to-video';
+			const resolutions = op.resolutions.map((r) => ({
+				name: r === 'auto' ? 'Auto (Legacy)' : r,
+				value: r,
+			}));
+			let resolutionDefault = op.resolutions.includes('720p')
 				? '720p'
 				: op.resolutions.includes('1k')
 					? '1k'
 					: op.resolutions[0];
+			if (hasAuto || isVideoGeneration) {
+				resolutionDefault = '';
+				resolutions.unshift({ name: 'API Default', value: '' });
+			}
 			options.push({
 				displayName: 'Resolution',
 				name: 'resolution',
 				type: 'options',
 				default: resolutionDefault,
-				description: 'Output resolution',
-				options: op.resolutions.map((r) => ({ name: r, value: r })),
+				description: hasAuto
+					? 'API Default lets Magic Hour choose a size for your plan and model. Larger images can cost more credits.'
+					: isVideoGeneration
+						? 'Leave both model and resolution at their defaults for automatic selection. On Free, select 480p when you choose a supported model.'
+						: 'Output resolution',
+				options: resolutions,
 			});
 		}
 		if (op.aspectRatios) {
