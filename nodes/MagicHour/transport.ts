@@ -14,6 +14,9 @@ export const SOURCE_HEADERS = {
 const TERMINAL_OK = ['complete', 'completed'];
 const TERMINAL_BAD = ['error', 'errored', 'failed', 'canceled', 'cancelled'];
 
+// Consecutive failed status checks to ride out before giving up.
+const MAX_FAILED_CHECKS = 5;
+
 export interface JobResult {
 	projectId: string;
 	status: string;
@@ -134,6 +137,12 @@ function mimeFor(kind: 'image' | 'video' | 'audio'): string {
 	return kind === 'image' ? 'image/png' : kind === 'video' ? 'video/mp4' : 'audio/mpeg';
 }
 
+/** No status code means the connection dropped or timed out. */
+function isTemporary(error: unknown): boolean {
+	const code = Number((error as NodeApiError).httpCode);
+	return !code || code === 429 || code >= 500;
+}
+
 /**
  * Poll until the job finishes.
  *
@@ -150,9 +159,22 @@ export async function waitForCompletion(
 ): Promise<JobResult> {
 	const deadline = Date.now() + timeoutSeconds * 1000;
 	let interval = 5000;
+	let failedChecks = 0;
 
 	for (;;) {
-		const body = await magicHourRequest.call(this, 'GET', `/${namespace}/${projectId}`);
+		let body: IDataObject;
+		try {
+			body = await magicHourRequest.call(this, 'GET', `/${namespace}/${projectId}`);
+			failedChecks = 0;
+		} catch (error) {
+			// One bad status check must not end a wait for a job that is still running.
+			failedChecks++;
+			if (!isTemporary(error) || failedChecks > MAX_FAILED_CHECKS || Date.now() > deadline) {
+				throw new NodeApiError(this.getNode(), error as JsonObject);
+			}
+			await sleep(interval);
+			continue;
+		}
 		const status = String(body.status ?? '').toLowerCase();
 
 		if (TERMINAL_OK.includes(status) || TERMINAL_BAD.includes(status)) {
