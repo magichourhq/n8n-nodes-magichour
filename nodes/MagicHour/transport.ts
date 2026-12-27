@@ -71,10 +71,10 @@ function describeError(err: NodeApiError): string {
 			return `Not enough Magic Hour credits for this request. Check the balance and Auto Reload status for the account linked to this API key at ${billingUrl}`;
 		}
 		if (details?.code === 'subscription_required') {
-			return 'This Magic Hour request requires a subscription. See subscription options at https://docs.magichour.ai/billing/subscription-pricing';
+			return 'This Magic Hour request requires paid access. Start a subscription at https://docs.magichour.ai/billing/subscription-pricing, or on Free buy a qualifying credit pack or enable Auto Reload at https://magichour.ai/developer?tab=analytics-billing for Creator-level access on supported endpoints.';
 		}
 		if (details?.code === 'plan_upgrade_required') {
-			return 'These settings require a higher Magic Hour plan. Choose a supported model, resolution or duration. See https://docs.magichour.ai/billing/resolution-limits';
+			return 'These settings require a higher Magic Hour tier. Choose a supported model, resolution or duration (https://docs.magichour.ai/billing/resolution-limits), upgrade your plan, or on Free buy a qualifying credit pack or enable Auto Reload at https://magichour.ai/developer?tab=analytics-billing for Creator-level access on supported endpoints.';
 		}
 		return 'Magic Hour requires payment for this request. Check your plan and credit balance.';
 	}

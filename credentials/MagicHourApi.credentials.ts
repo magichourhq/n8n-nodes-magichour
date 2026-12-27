@@ -12,7 +12,7 @@ export class MagicHourApi implements ICredentialType {
 
 	displayName = 'Magic Hour API';
 
-	documentationUrl = 'https://docs.magichour.ai/api-reference/authentication';
+	documentationUrl = 'https://docs.magichour.ai/get-started/authentication';
 
 	properties: INodeProperties[] = [
 		{
@@ -36,16 +36,12 @@ export class MagicHourApi implements ICredentialType {
 		},
 	};
 
-	// Cheap call that requires a valid key but spends no generation credits.
-	// List endpoints 404; upload-urls is the reliable auth probe (401 on bad key).
+	// Read-only call that requires a valid key and spends no credits (401 on bad key).
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: 'https://api.magichour.ai/v1',
-			url: '/files/upload-urls',
-			method: 'POST',
-			body: {
-				items: [{ type: 'image', extension: 'png' }],
-			},
+			url: '/account',
+			method: 'GET',
 		},
 	};
 }
