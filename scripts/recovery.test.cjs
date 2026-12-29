@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { MagicHour } = require('../dist/nodes/MagicHour/MagicHour.node.js');
 
-function context(handler, { keepGoing = true, count = 1 } = {}) {
+function context(handler, { keepGoing = true, count = 1, timeoutSeconds = 10 } = {}) {
   return {
     getInputData: () => Array.from({length: count}, () => ({json: {}})),
     getNode: () => ({id: 'test', name: 'Magic Hour', type: 'magicHour', typeVersion: 1, position: [0, 0], parameters: {}}),
-    getNodeParameter: (name, i, fallback) => ({resource: 'image', operation: 'generateImage', prompt: 'test mug', options: {model: 'flux-2-klein', resolution: '640px'}, waitForCompletion: true, timeoutSeconds: -1, additionalFields: {externalId: `row-${i}`}})[name] ?? fallback,
+    getNodeParameter: (name, i, fallback) => ({resource: 'image', operation: 'generateImage', prompt: 'test mug', options: {model: 'flux-2-klein', resolution: '640px'}, waitForCompletion: true, timeoutSeconds, additionalFields: {externalId: `row-${i}`}})[name] ?? fallback,
     continueOnFail: () => keepGoing,
     helpers: {httpRequestWithAuthentication: async (_, request) => handler(request)},
   };
@@ -15,9 +15,12 @@ function context(handler, { keepGoing = true, count = 1 } = {}) {
 const run = (ctx) => MagicHour.prototype.execute.call(ctx);
 
 test('polling timeout keeps accepted ID and charge, with one create', async () => {
-  let creates = 0;
-  const [items] = await run(context(async (r) => r.method === 'POST' ? (creates++, {id: 'accepted', credits_charged: 5}) : {status: 'rendering'}));
-  assert.equal(creates, 1); assert.equal(items[0].json.projectId, 'accepted');
+  const methods = [];
+  const [items] = await run(context(async (r) => {
+    methods.push(r.method);
+    return r.method === 'POST' ? {id: 'accepted', credits_charged: 5} : {status: 'rendering'};
+  }, {timeoutSeconds: 0}));
+  assert.deepEqual(methods, ['POST']); assert.equal(items[0].json.projectId, 'accepted');
   assert.equal(items[0].json.creditsCharged, 5); assert.equal(items[0].json.status, 'failed');
   assert.equal(items[0].json.externalId, 'row-0');
 });
@@ -39,7 +42,7 @@ test('a second rejected item cannot inherit the first accepted job', async () =>
   const [items] = await run(context(async (r) => {
     if (r.method === 'POST') { if (++creates === 2) throw {statusCode: 402, message: 'insufficient credits'}; return {id: 'first', credits_charged: 5}; }
     return {status: 'rendering'};
-  }, {count: 2}));
+  }, {count: 2, timeoutSeconds: 0}));
   assert.equal(items[0].json.projectId, 'first'); assert.equal(items[1].json.projectId, null);
   assert.equal(items[1].json.creditsCharged, null); assert.equal(items[1].pairedItem.item, 1);
 });
