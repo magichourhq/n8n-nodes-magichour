@@ -491,6 +491,12 @@ async function buildPayload(
 			const property = this.getNodeParameter(
 				`${media.name}BinaryProperty`, itemIndex, 'data',
 			) as string;
+			if (
+				!media.required &&
+				(!property || (property === 'data' && !this.getInputData()[itemIndex].binary?.data))
+			) {
+				continue;
+			}
 			filePath = await uploadBinary.call(this, itemIndex, property, media.kind);
 		} else {
 			filePath = this.getNodeParameter(`${media.name}Url`, itemIndex, '') as string;
