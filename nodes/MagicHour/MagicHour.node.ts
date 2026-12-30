@@ -482,6 +482,7 @@ async function buildPayload(
 	const payload: IDataObject = { name: `${op.name} via n8n` };
 	const assets: IDataObject = {};
 	const style: IDataObject = {};
+	let uploadedDefaultAudio = false;
 
 	for (const media of op.media) {
 		const source = this.getNodeParameter(`${media.name}Source`, itemIndex, 'binary') as string;
@@ -491,13 +492,16 @@ async function buildPayload(
 			const property = this.getNodeParameter(
 				`${media.name}BinaryProperty`, itemIndex, 'data',
 			) as string;
+			const usesDefaultField = property === 'data';
+			const isDefaultAudio = usesDefaultField && media.kind === 'image' && uploadedDefaultAudio;
 			if (
 				!media.required &&
-				(!property || (property === 'data' && !this.getInputData()[itemIndex].binary?.data))
+				(!property || isDefaultAudio || (usesDefaultField && !this.getInputData()[itemIndex].binary?.data))
 			) {
 				continue;
 			}
 			filePath = await uploadBinary.call(this, itemIndex, property, media.kind);
+			if (usesDefaultField && media.kind === 'audio') uploadedDefaultAudio = true;
 		} else {
 			filePath = this.getNodeParameter(`${media.name}Url`, itemIndex, '') as string;
 			if (!filePath && media.required) {
