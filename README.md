@@ -44,19 +44,47 @@ so workflows that use the old node need to point at the new one:
 1. Install `@magichourhq/n8n-nodes-magichour`. Both packages can be
    installed at the same time, and your **Magic Hour API** credential works
    with both.
-2. In each workflow's JSON, replace every `n8n-nodes-magichour.magicHour`
-   with `@magichourhq/n8n-nodes-magichour.magicHour`. This also covers
-   the AI tool node (`magicHourTool`). Node settings and credentials carry
-   over. With the n8n CLI, the workflow keeps its ID:
+2. Change only the `type` of each Magic Hour node. Add `@magichourhq/`
+   before `n8n-nodes-magichour.magicHour` or `n8n-nodes-magichour.magicHourTool`.
+   Leave prompts, credentials and other settings alone.
+
+   **On self-hosted n8n**, you can keep the workflow ID. Run this in Bash
+   on the n8n host with the same database settings as your instance. Set
+   `WORKFLOW_ID` to the ID from an unpublished workflow's URL. Importing
+   replaces the saved workflow. Review it before publishing.
 
    ```bash
-   n8n export:workflow --id=<workflow-id> --output=workflow.json
-   sed -i 's#"n8n-nodes-magichour\.magicHour#"@magichourhq/n8n-nodes-magichour.magicHour#g' workflow.json
-   n8n import:workflow --input=workflow.json
+   (
+     set -eu
+     umask 077
+     : "${WORKFLOW_ID:?Set WORKFLOW_ID to the ID from the workflow URL}"
+     dir=$(mktemp -d)
+     n8n export:workflow --id="$WORKFLOW_ID" --output="$dir/original.json"
+     printf 'Backup saved in %s/original.json\n' "$dir"
+
+     node - "$dir" "$WORKFLOW_ID" <<'NODE'
+   const fs = require('node:fs');
+   const [dir, id] = process.argv.slice(2);
+   const workflows = JSON.parse(fs.readFileSync(`${dir}/original.json`, 'utf8'));
+   const [workflow] = workflows;
+   if (workflows.length !== 1 || workflow.id !== id) throw Error('Check the exported workflow ID');
+   if (workflow.active || workflow.activeVersionId) throw Error('Unpublish the workflow first');
+
+   const oldTypes = ['n8n-nodes-magichour.magicHour', 'n8n-nodes-magichour.magicHourTool'];
+   const nodes = workflow.nodes.filter(node => oldTypes.includes(node.type));
+   if (!nodes.length) throw Error('No unscoped Magic Hour nodes found');
+   for (const node of nodes) node.type = '@magichourhq/' + node.type;
+   fs.writeFileSync(`${dir}/updated.json`, JSON.stringify(workflows));
+   NODE
+     n8n import:workflow --input="$dir/updated.json"
+   )
    ```
 
-   In the editor, you can instead download the workflow, make the same
-   replacement in the file and import it as a new workflow, or delete each
+   Keep the original export somewhere private. The temporary directory
+   may be cleared automatically.
+
+   **In the editor**, download the workflow, update the same node types
+   in the JSON and import it as a new workflow. You can also delete each
    Magic Hour node and add it again from the new package.
 3. After every workflow uses the new node, uninstall `n8n-nodes-magichour`.
 
