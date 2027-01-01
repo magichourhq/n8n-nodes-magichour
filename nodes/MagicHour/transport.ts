@@ -31,6 +31,7 @@ export async function magicHourRequest(
 	method: 'GET' | 'POST' | 'DELETE',
 	path: string,
 	data?: IDataObject,
+	timeout?: number,
 ): Promise<IDataObject> {
 	try {
 		return (await this.helpers.httpRequestWithAuthentication.call(this, 'magicHourApi', {
@@ -38,6 +39,7 @@ export async function magicHourRequest(
 			url: `${BASE_URL}${path}`,
 			headers: { ...SOURCE_HEADERS },
 			...(method === 'GET' ? { qs: data } : { body: data }),
+			...(timeout === undefined ? {} : { timeout }),
 			json: true,
 		})) as IDataObject;
 	} catch (error) {
@@ -160,22 +162,27 @@ export async function waitForCompletion(
 	const deadline = Date.now() + timeoutSeconds * 1000;
 	let interval = 5000;
 	let failedChecks = 0;
+	let status = '';
+	const waitBeforeNextCheck = async () => {
+		const delay = Math.min(interval, deadline - Date.now());
+		if (delay > 0) await sleep(delay);
+	};
 
-	for (;;) {
+	for (let remaining = deadline - Date.now(); remaining > 0; remaining = deadline - Date.now()) {
 		let body: IDataObject;
 		try {
-			body = await magicHourRequest.call(this, 'GET', `/${namespace}/${projectId}`);
+			body = await magicHourRequest.call(this, 'GET', `/${namespace}/${projectId}`, undefined, remaining);
 			failedChecks = 0;
 		} catch (error) {
 			// One bad status check must not end a wait for a job that is still running.
 			failedChecks++;
-			if (!isTemporary(error) || failedChecks > MAX_FAILED_CHECKS || Date.now() > deadline) {
+			if (!isTemporary(error) || failedChecks > MAX_FAILED_CHECKS) {
 				throw new NodeApiError(this.getNode(), error as JsonObject);
 			}
-			await sleep(interval);
+			await waitBeforeNextCheck();
 			continue;
 		}
-		const status = String(body.status ?? '').toLowerCase();
+		status = String(body.status ?? '').toLowerCase();
 
 		if (TERMINAL_OK.includes(status) || TERMINAL_BAD.includes(status)) {
 			const downloads = ((body.downloads ?? []) as Array<{ url?: string }>)
@@ -190,15 +197,13 @@ export async function waitForCompletion(
 			};
 		}
 
-		if (Date.now() > deadline) {
-			throw new NodeOperationError(
-				this.getNode(),
-				`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running.`,
-				{ itemIndex },
-			);
-		}
-
-		await sleep(interval);
+		await waitBeforeNextCheck();
 		interval = Math.min(Math.round(interval * 1.3), 30000);
 	}
+
+	throw new NodeOperationError(
+		this.getNode(),
+		`Magic Hour did not finish within ${timeoutSeconds}s (last status: ${status || 'unknown'}). The job may still be running.`,
+		{ itemIndex },
+	);
 }
